@@ -37,7 +37,8 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     xauth \
     xdotool \
     scrot \
-    fonts-noto-cjk \
+    fonts-dejavu-core \
+    && apt-get clean \
     && rm -rf /var/lib/apt/lists/*
 
 # Install Node.js 22 LTS (multi-arch via NodeSource)
