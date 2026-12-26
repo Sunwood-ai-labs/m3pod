@@ -21,7 +21,7 @@
 | 仮想画面 | スレッドごとに VNC 生成 | **必要なときだけ `Xvfb + Openbox + x11vnc + noVNC` を起動（`127.0.0.1` 限定公開）** |
 | Windows 対応 | 未検証 | **WSL2 / Windows Podman Machine 対応（作業領域は Linux ボリュームで高速動作）** |
 
-詳細なアーキテクチャや M3 Code 連携ロードマップは [docs/DESIGN.md](docs/DESIGN.md) および [docs/ROADMAP.md](docs/ROADMAP.md) を参照してください。
+詳細なアーキテクチャ・ロードマップ・リリース計画は [docs/DESIGN.md](docs/DESIGN.md)・[docs/ROADMAP.md](docs/ROADMAP.md)・[docs/RELEASE_PLAN.md](docs/RELEASE_PLAN.md) を参照してください。
 
 ---
 

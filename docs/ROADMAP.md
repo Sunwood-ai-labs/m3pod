@@ -21,3 +21,7 @@
 - **Docker-in-Docker / Podman-in-Podman の強制**: ホストソケット共有は隔離を壊すため非採用。DB/Redis 等が必要ならワーカー専用 Pod のサイドカー、コンテナビルドや特権操作は使い捨て VM へ逃がす。
 - **ホスト OS のディスク初期化・グローバル設定改変**: 既存ホームラボ・Windows PC と無破壊共存することを最優先にする。
 - **Tailscale Funnel によるインターネット公開**: 閲覧経路はローカル `127.0.0.1` または Tailnet 内 HTTPS（Tailscale Serve）に限定する。
+
+---
+
+バージョニング・配布チャネル・各リリースの判定ゲートは [docs/RELEASE_PLAN.md](RELEASE_PLAN.md) を参照してください。
