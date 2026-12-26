@@ -13,13 +13,13 @@ if %ERRORLEVEL% EQU 0 (
     exit /b %ERRORLEVEL%
 )
 
-wsl -d %M3POD_WSL_DISTRO% -- true >nul 2>nul
+wsl -d %M3POD_WSL_DISTRO% -- true <nul >nul 2>nul
 if %ERRORLEVEL% EQU 0 goto :run_wsl
 
 python "%REPO_DIR%\m3pod.py" %*
 exit /b %ERRORLEVEL%
 
 :run_wsl
-for /f "delims=" %%P in ('wsl -d %M3POD_WSL_DISTRO% -- wslpath -u "%REPO_DIR%"') do set "WSL_REPO=%%P"
+for /f "delims=" %%P in ('wsl -d %M3POD_WSL_DISTRO% -- wslpath -u "%REPO_DIR%" ^<nul') do set "WSL_REPO=%%P"
 wsl -d %M3POD_WSL_DISTRO% -- env M3POD_HOME="%M3POD_WSL_HOME%" python3 "%WSL_REPO%/m3pod.py" %*
 exit /b %ERRORLEVEL%
