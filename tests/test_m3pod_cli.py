@@ -70,6 +70,13 @@ class TestM3PodCLI(unittest.TestCase):
             self.assertEqual(m3pod.main(["mcp"]), 0)
         server.serve_stdio.assert_called_once_with()
 
+    def test_mcp_http(self):
+        server = mock.Mock()
+        with mock.patch.dict(sys.modules, mcp_server=server):
+            self.assertEqual(m3pod.main(["mcp", "--http", "--port", "19444", "--token", "tok"]), 0)
+        server.serve_http.assert_called_once_with(port=19444, token="tok", require_auth=True)
+        server.serve_stdio.assert_not_called()
+
     def test_git_push_dry_run(self):
         broker = mock.Mock()
         remote = "https://example.org/a.git"

@@ -13,7 +13,7 @@ m3pod thread exec thread-01 -- pwd
 ```
 
 - プレビュー不要なら `--preview-port` を省く。必要ならワーカー内でアプリを `0.0.0.0:3000` に起動し、ホストで attach の出力にある URL を開いて内容を確認する。
-- MCP 経由で使う場合はクライアントの stdio 起動コマンドを `m3pod mcp` に設定し、接続後にツール一覧で `m3pod_thread_list` を確認する。
+- MCP は stdio（`m3pod mcp`）と Streamable HTTP（`m3pod mcp --http`）に対応。HTTP では接続先に `/mcp` を指定し、Bearer トークンを設定する。接続後にツール一覧で `m3pod_thread_list` を確認する。
 
 ## Git Broker で変更を送る
 

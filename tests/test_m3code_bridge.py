@@ -1,3 +1,5 @@
+import http.client
+import threading
 import json
 import subprocess
 import tempfile
@@ -83,3 +85,47 @@ class BridgeTests(unittest.TestCase):
         self.assertTrue(self.rpc("tools/call", name="m3pod_thread_detach",
                                  arguments=dict(thread_id="xyz", purge_volume="false"))["isError"])
         self.assertEqual(len(bridge.list_threads()), 1)
+
+
+
+class HttpTests(unittest.TestCase):
+    def test_streamable_http(self):
+        server = mcp_server.create_http_server(port=0, token="tok")
+        self.addCleanup(server.server_close)
+        self.assertEqual(server.server_address[0], "127.0.0.1")
+        thread = threading.Thread(target=server.serve_forever, args=(0.02,), daemon=True)
+        thread.start()
+        self.addCleanup(thread.join, 2)
+        self.addCleanup(server.shutdown)
+        headers = {}
+
+        def send(verb, payload=None):
+            conn = http.client.HTTPConnection(*server.server_address, timeout=3)
+            try:
+                conn.request(verb, "/mcp", json.dumps(payload) if payload else None, headers)
+                response = conn.getresponse()
+                return response.status, response.headers, response.read().decode()
+            finally:
+                conn.close()
+
+        self.assertEqual(send("POST")[0], 401)
+        headers.update(Authorization="Bearer tok", Origin="https://evil.example")
+        self.assertEqual(send("GET")[0], 403)
+        headers["Origin"] = "https://node.tail.ts.net"
+        status, meta, body = send("GET")
+        self.assertEqual((status, meta["Content-Type"], body),
+                         (200, "text/event-stream", ": m3pod streamable mcp ready\n\n"))
+        rpc = dict(jsonrpc="2.0", id=1, method="initialize", params={"protocolVersion": "2025-03-26"})
+        status, meta, body = send("POST", rpc)
+        self.assertEqual((status, meta["Content-Type"]), (200, "application/json"))
+        self.assertEqual(json.loads(body)["result"]["protocolVersion"], "2025-03-26")
+        self.assertRegex(meta["Mcp-Session-Id"], r"^[0-9a-f]{32}$")
+        headers["Mcp-Session-Id"] = meta["Mcp-Session-Id"]
+        self.assertEqual(send("POST", dict(jsonrpc="2.0", method="notifications/initialized"))[0], 202)
+        headers["Accept"] = "application/json, text/event-stream"
+        status, meta, body = send("POST", dict(jsonrpc="2.0", id=2, method="tools/list"))
+        self.assertEqual((status, meta["Content-Type"]), (200, "text/event-stream"))
+        self.assertTrue(body.startswith("event: message\ndata: ") and body.endswith("\n\n"))
+        self.assertEqual(json.loads(body.split("data: ", 1)[1])["result"]["tools"], mcp_server.TOOLS)
+        self.assertEqual(send("DELETE")[0], 200)
+        self.assertEqual(send("DELETE")[0], 404)

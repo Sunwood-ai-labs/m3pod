@@ -4,6 +4,13 @@
 
 ## [Unreleased]
 
+## [0.5.1] - 2026-12-26
+
+### Added
+
+- `m3pod mcp --http` で Streamable HTTP MCP トランスポート（`/mcp`）を起動できるようにした。
+- SSE / JSON 応答、`Mcp-Session-Id` によるセッション管理、Bearer 認証、Origin 検証に対応。
+
 ## [0.5.0] - 2026-12-26
 
 ### Added
