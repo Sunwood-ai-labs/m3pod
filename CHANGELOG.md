@@ -4,6 +4,14 @@
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-26
+
+### Added
+
+- `m3pod git push` を追加。ワーカーに SSH 鍵を渡さず、`git bundle` で受け取ったコミットをホストから push できる。
+- 送信先ブランチとリモート URL の許可設定を追加。`main`、`master`、`release/*` への push と force push を拒否する。
+- Git Broker の操作結果を JSONL に記録し、`m3pod git audit` で直近の履歴を表示できるようにした。
+
 ## [0.3.0] - 2026-12-26
 
 ### Added

@@ -1,3 +1,4 @@
+import io
 import os
 import subprocess
 import sys
@@ -10,6 +11,48 @@ import m3pod
 
 
 class TestM3PodCLI(unittest.TestCase):
+    def test_git_push_dry_run(self):
+        broker = mock.Mock()
+        remote = "https://example.org/a.git"
+        other = "https://example.org/b.git"
+        broker.broker_push.return_value = dict(status="dry_run", branch="feat/ui",
+                                               commit="abc123", remote=remote)
+        with mock.patch.dict(sys.modules, git_broker=broker), mock.patch("sys.stdout", new_callable=io.StringIO) as out:
+            self.assertEqual(m3pod.main([
+                "git", "push", "demo", "--branch", "feat/ui", "--remote", remote,
+                "--allow-prefix", "feat/", "--allow-prefix", "fix/",
+                "--allow-repo", remote, "--allow-repo", other, "--dry-run"]), 0)
+        broker.broker_push.assert_called_once_with(
+            "demo", "feat/ui", remote, repo_dir="/workspace/repo",
+            allowed_prefixes=("feat/", "fix/"), allowed_repos=[remote, other], dry_run=True)
+        for value in broker.broker_push.return_value.values():
+            self.assertIn(value, out.getvalue())
+
+    def test_git_push_denied(self):
+        broker = mock.Mock(PolicyError=ValueError)
+        broker.broker_push.side_effect = ValueError("protected branch")
+        with mock.patch.dict(sys.modules, git_broker=broker), mock.patch("sys.stderr", new_callable=io.StringIO) as err:
+            self.assertEqual(m3pod.main(["git", "push", "demo", "--branch", "main",
+                                         "--remote", "https://example.org/a.git"]), 2)
+        self.assertIn("protected branch", err.getvalue())
+
+    def test_git_audit(self):
+        for flags, limit, rows in [([], 20, []), (["--limit", "2"], 2, [
+                {"status": "pushed"}, {"status": "denied"}])]:
+            broker = mock.Mock()
+            broker.read_audit_log.return_value = rows
+            with self.subTest(flags=flags), mock.patch.dict(sys.modules, git_broker=broker), \
+                    mock.patch("sys.stdout", new_callable=io.StringIO) as out:
+                self.assertEqual(m3pod.main(["git", "audit", *flags]), 0)
+                broker.read_audit_log.assert_called_once_with(limit=limit)
+                lines = out.getvalue().splitlines()
+                self.assertEqual(len(lines), len(rows) or 1)
+                if rows:
+                    for row, line in zip(rows, lines):
+                        self.assertIn(row["status"], line)
+                else:
+                    self.assertIn("No audit", lines[0])
+
     def test_router(self):
         for flags, port, token, require_auth in [
             ([], 18443, None, True),

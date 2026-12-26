@@ -11,8 +11,8 @@
 | **Phase 1** | **CLI MVP & Gドライブ / WSL2 実行基盤** | `Containerfile`、`m3pod` CLI（`doctor / build / create / ls / exec / shell / display / checkpoint / restore / reset / logs / destroy`）、`Xvfb + Openbox + x11vnc + noVNC`、Windows `m3pod.cmd` の WSL2 自動ルーティング | 2 ワーカー並列・隔離・noVNC HTTP 200・スクショ・破壊＆復元・OS リセットの E2E 全項目パス（`ALL_E2E_CHECKS_PASSED`） | **✅ 完了** |
 | **Phase 2** | **ブラウザ＆エージェント実戦投入** | Chromium / Playwright 同梱（非 root + seccomp 検証）、Claude Code / Codex / Antigravity CLI 導入オプション、`entrypoint.sh` SIGTERM 修正版の再ビルド、日本語フォント選択ビルド（`ENABLE_CJK_FONTS=1`）、`stats` / `info` / `prune` 追加 | ワーカー内で非 root `mode=sandbox` の Playwright Chromium 描画＆スクショ、`claude` / `codex` 起動、SIGTERM 即停止を実機確認 | **✅ 完了（v0.2.0）** |
 | **Phase 3** | **Tailscale Serve 画面ルーター＆スマホ閲覧** | ホスト側画面ルーター（`https://<host>.<tailnet>.ts.net/sessions/<worker>/` へ集約）、セッション一覧ダッシュボード、ルーターのトークン認証と Origin 検証 | 複数ワーカーの画面を LAN 非公開のまま、手元 PC / スマホから Tailscale HTTPS で切り替えて閲覧・操作可能 | **✅ 完了（v0.3.0）** |
-| **Phase 4** | **Git Broker（認証分離・安全な push）** | ホスト側 Git Credential Broker、GitHub App 短命トークン（1時間失効）、許可ブランチ限定 push、`main` 直 push / force push 禁止、操作監査ログ | ワーカー内に長期 SSH 鍵を置かずに clone〜ローカルコミット〜許可ブランチ push まで完結し、許可外ブランチへの push が確実に拒否される | **🔜 次の一手** |
-| **Phase 5** | **M3 Code ネイティブ連携** | M3 Code の Linked environments / カスタム環境アダプター検証、スレッド ID とワーカー ID の自動紐付け、プレビューサーバー自動転送 | M3 Code 上で新規スレッドを立てると自動で独立した `m3pod` ワーカーが割り当てられ、閉じると整理される | 予定 |
+| **Phase 4** | **Git Broker（認証分離・安全な push）** | `git bundle` 経由のホスト側 Git Broker、許可ブランチ限定 push、`main` 直 push / force push 禁止、JSONL 監査ログ | ワーカー内に長期 SSH 鍵を置かずに clone〜ローカルコミット〜許可ブランチ push まで完結し、許可外ブランチへの push が確実に拒否される | **✅ 完了（v0.4.0）** |
+| **Phase 5** | **M3 Code ネイティブ連携** | M3 Code の Linked environments / カスタム環境アダプター検証、スレッド ID とワーカー ID の自動紐付け、プレビューサーバー自動転送 | M3 Code 上で新規スレッドを立てると自動で独立した `m3pod` ワーカーが割り当てられ、閉じると整理される | **🔜 次の一手** |
 | **Phase 6** | **Linux 本番 Quadlet & マルチアーチ配布** | Linux ホスト向け Quadlet（`~/.config/containers/systemd/`）＋ `install.sh` / `uninstall.sh`、`linux/amd64` + `linux/arm64` マルチアーチビルド＆GitHub Releases / GHCR 配布、Btrfs / ZFS 高速スナップショット対応 | Proxmox / ホームラボ Linux / Raspberry Pi 5 / Apple Silicon（Podman Machine）の同一テスト合格 | 予定 |
 
 ---

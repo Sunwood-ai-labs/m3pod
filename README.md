@@ -1,4 +1,4 @@
-![m3pod v0.3.0 Header](docs/assets/release-v0.3.0-header.png)
+![m3pod v0.4.0 Header](docs/assets/release-v0.4.0-header.png)
 
 # m3pod
 
@@ -113,6 +113,22 @@ tailscale serve http://127.0.0.1:18443
 
 Tailnet 経由で使うときは認証を有効に保ち、Funnel は使わないでください。ルーターのトークンと、各ワーカーに設定する VNC パスワードは別のものです。
 
+## Git Broker でワーカーのブランチを push する
+
+ワーカーに SSH 鍵を渡さずに、ホストの Git 認証で push できます。例では、稼働中の `feat-ui` の `/workspace/repo` にある `feat/login` ブランチに変更をコミット済みとします。ホストで書き込み権限のあるリモート URL に置き換えて実行してください。
+
+```bash
+remote=git@github.com:example/app.git
+bash bin/m3pod git push feat-ui --branch feat/login --remote "$remote"
+bash bin/m3pod git audit --limit 10
+```
+
+Git Broker はブランチ名を確認し、ワーカーから `git bundle` でコミットを取り出します。ホストの一時リポジトリから同名のリモートブランチへ送るため、未コミットの変更は含まれません。
+
+- 既定で許可する接頭辞は `m3pod/`、`feat/`、`fix/`、`agent/` です。`--allow-prefix` で接頭辞を、`--allow-repo` で送信先 URL を指定できます。
+- `main`、`master`、`release/*` への push と force push は拒否します。この制限は Git Broker 経由の操作に適用されます。
+- `m3pod git audit` はホストの状態ディレクトリ内の `audit/git_broker.jsonl` から、既定で直近 20 件を表示します。
+
 ## セキュリティ境界
 
 - Rootless Podman を推奨します。`doctor` は実行状態を表示します。標準イメージでは非 root の `agent` として動作し、起動時に `no-new-privileges` を指定します。
@@ -139,6 +155,8 @@ Tailnet 経由で使うときは認証を有効に保ち、Funnel は使わな�
 | `shell NAME` | 対話型 Bash を開く |
 | `display start NAME` / `display status NAME` / `display stop NAME` | 仮想画面を起動、確認、停止 |
 | `router [--port PORT] [--token TOKEN]` | noVNC の画面ルーターとセッション一覧を起動（既定ポート 18443） |
+| `git push NAME --branch BRANCH --remote URL [--dry-run]` | ワーカーの許可ブランチをホストから push |
+| `git audit [--limit N]` | Git Broker の監査履歴を表示 |
 | `checkpoint NAME [--name LABEL]` | `/workspace` をホストに保存 |
 | `checkpoints NAME` | 保存済みチェックポイントを一覧表示 |
 | `restore NAME LABEL` | `/workspace` を保存時点の内容で置換 |
@@ -152,6 +170,7 @@ Tailnet 経由で使うときは認証を有効に保ち、Funnel は使わな�
 m3pod/
 ├── bin/                       CLI の起動スクリプト
 ├── m3pod.py                   CLI 本体
+├── git_broker.py              ブランチの検査、ホスト側 push、監査ログ
 ├── router.py                  セッション一覧と noVNC への転送
 ├── Containerfile              ワーカーイメージの定義
 ├── worker/                    ワーカー内で使うスクリプト
@@ -164,7 +183,7 @@ Windows の PowerShell で `.\scripts\render_header.ps1` を実行すると、Ed
 ## ドキュメント
 
 - [設計と隔離の仕組み](docs/DESIGN.md) · [ロードマップ](docs/ROADMAP.md) · [リリース計画](docs/RELEASE_PLAN.md)
-- [v0.3.0 リリースノート](docs/RELEASE_NOTES_v0.3.0.md) · [v0.2.0 リリースノート](docs/RELEASE_NOTES_v0.2.0.md) · [v0.1.0 リリースノート](docs/RELEASE_NOTES_v0.1.0.md) · [変更履歴](CHANGELOG.md)
+- [v0.4.0 リリースノート](docs/RELEASE_NOTES_v0.4.0.md) · [v0.3.0 リリースノート](docs/RELEASE_NOTES_v0.3.0.md) · [v0.2.0 リリースノート](docs/RELEASE_NOTES_v0.2.0.md) · [v0.1.0 リリースノート](docs/RELEASE_NOTES_v0.1.0.md) · [変更履歴](CHANGELOG.md)
 - [セキュリティ報告](SECURITY.md) · [開発への参加](CONTRIBUTING.md) · [MIT ライセンス](LICENSE)
 
 Podman を使わずに単体テストを実行するには、リポジトリ直下で `python3 -m unittest discover -s tests -v` を実行します。

@@ -16,7 +16,7 @@ import sys
 from pathlib import Path
 from typing import Any
 
-VERSION = "0.3.0"
+VERSION = "0.4.0"
 DEFAULT_IMAGE = "m3pod-worker:latest"
 CONTAINER_PREFIX = "m3pod-worker-"
 VOLUME_PREFIX = "m3pod-ws-"
@@ -527,6 +527,48 @@ def cmd_destroy(args: argparse.Namespace) -> int:
     return res.returncode
 
 
+def cmd_git_push(args: argparse.Namespace) -> int:
+    try:
+        import git_broker
+
+        result = git_broker.broker_push(
+            args.name, args.branch, args.remote, repo_dir=args.repo_dir,
+            allowed_prefixes=tuple(args.allow_prefix) if args.allow_prefix else git_broker.DEFAULT_ALLOWED_PREFIXES,
+            allowed_repos=args.allow_repo, dry_run=args.dry_run)
+    except ImportError as exc:
+        print(f"Git broker unavailable: {exc}", file=sys.stderr)
+        return 1
+    except git_broker.PolicyError as exc:
+        print(f"Push denied: {exc}", file=sys.stderr)
+        return 2
+    except (OSError, RuntimeError, subprocess.SubprocessError) as exc:
+        print(f"Push failed: {exc}", file=sys.stderr)
+        return 1
+
+    if result["status"] not in ("pushed", "dry_run"):
+        reason = result.get("error") or result.get("reason") or result["status"]
+        print(f"Push failed: {reason}", file=sys.stderr)
+        return 1
+    print(f"status={result['status']} branch={result['branch']} "
+          f"commit={result['commit']} remote={result['remote']}")
+    return 0
+
+
+def cmd_git_audit(args: argparse.Namespace) -> int:
+    try:
+        import git_broker
+
+        entries = git_broker.read_audit_log(limit=args.limit)
+    except (ImportError, OSError, RuntimeError) as exc:
+        print(f"Cannot read Git audit log: {exc}", file=sys.stderr)
+        return 1
+    if not entries:
+        print("No audit entries.")
+    for entry in entries:
+        print(" ".join(f"{key}={value}" for key, value in entry.items()).replace("\n", " ").replace("\r", " "))
+    return 0
+
+
 def cmd_router(args: argparse.Namespace) -> int:
     import router
 
@@ -637,6 +679,24 @@ def build_parser() -> argparse.ArgumentParser:
     p_rm.add_argument("name")
     p_rm.add_argument("--purge-volume", action="store_true", help="Also delete the /workspace volume")
     p_rm.set_defaults(func=cmd_destroy)
+
+    p_git = sub.add_parser("git", help="Push worker branches and inspect the audit log")
+    git_sub = p_git.add_subparsers(dest="git_command", required=True)
+    push = git_sub.add_parser("push", help="Push a worker branch through the host Git broker")
+    push.add_argument("name")
+    push.add_argument("--branch", required=True)
+    push.add_argument("--remote", required=True, metavar="URL")
+    push.add_argument("--repo-dir", default="/workspace/repo")
+    push.add_argument("--allow-prefix", action="append", metavar="PREFIX",
+                      help="Override allowed branch prefixes (repeatable)")
+    push.add_argument("--allow-repo", action="append", metavar="URL",
+                      help="Restrict pushes to these repositories (repeatable)")
+    push.add_argument("--dry-run", action="store_true", help="Check the commit without pushing")
+    push.set_defaults(func=cmd_git_push)
+
+    audit = git_sub.add_parser("audit", help="Show recent Git broker activity")
+    audit.add_argument("--limit", type=int, default=20)
+    audit.set_defaults(func=cmd_git_audit)
 
     return parser
 
