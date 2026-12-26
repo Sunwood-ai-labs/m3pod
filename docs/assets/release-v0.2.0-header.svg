@@ -39,7 +39,7 @@
 
   <!-- LEFT COLUMN -->
   <rect x="88" y="106" width="8" height="8" rx="1.5" fill="#FF5A36" />
-  <text x="108" y="114" fill="#9AA3B2" font-family="Consolas, 'Cascadia Mono', 'DejaVu Sans Mono', monospace" font-size="15" font-weight="600" letter-spacing="2.4">SUNWOOD AI LABS  /  RELEASE v0.2.0</text>
+  <text x="116" y="114" fill="#9AA3B2" font-family="Consolas, 'Cascadia Mono', 'DejaVu Sans Mono', monospace" font-size="15" font-weight="600" letter-spacing="2.4">SUNWOOD AI LABS  /  RELEASE v0.2.0</text>
 
   <text x="84" y="252" fill="#F8FAFC" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="136" font-weight="700" letter-spacing="-5.5">m3pod</text>
 
@@ -74,7 +74,7 @@
 
     <text x="383" y="28" text-anchor="middle" fill="#7D8799" font-family="Consolas, 'Cascadia Mono', monospace" font-size="13.5" letter-spacing="0.5">m3pod — full agent worker</text>
 
-    <circle cx="688" cy="23" r="4" fill="#22C55E" />
+    <circle cx="676" cy="23" r="4" fill="#FF5A36" />
     <text x="700" y="27.5" fill="#94A3B8" font-family="Consolas, 'Cascadia Mono', monospace" font-size="12.5">v0.2.0</text>
 
     <g font-family="Consolas, 'Cascadia Mono', 'DejaVu Sans Mono', monospace" font-size="16">

@@ -11,7 +11,7 @@ Bookmark `/sessions/` to check a UI change on your phone, then switch to the wor
 - **Access control** — The router authenticates connections with a token and validates the `Origin` header. The router token is independent of each worker’s VNC password.
 - **Tailscale Serve** — Set `http://127.0.0.1:18443` as the Serve forwarding target to open the list over HTTPS from a phone or computer on the same tailnet.
 
-The [README walkthrough](https://github.com/Sunwood-ai-labs/m3pod/blob/v0.3.0/README.md) shows how to start two workers and switch between their desktops.
+The [README walkthrough](https://github.com/Sunwood-ai-labs/m3pod/blob/main/README.md) shows how to start two workers and switch between their desktops.
 
 ## Verification
 

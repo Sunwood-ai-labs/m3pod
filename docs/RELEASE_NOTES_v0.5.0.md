@@ -43,4 +43,4 @@ The [M3 Code integration end-to-end suite](https://github.com/Sunwood-ai-labs/m3
 
 ## Planned for v1.0.0
 
-We plan to ship Quadlet support for running workers on Linux and multi-architecture images for `linux/amd64` and `linux/arm64`. See the [release plan](https://github.com/Sunwood-ai-labs/m3pod/blob/v0.5.0/docs/RELEASE_PLAN.md).
+We plan to ship Quadlet support for running workers on Linux and multi-architecture images for `linux/amd64` and `linux/arm64`. See the [release plan (Japanese)](https://github.com/Sunwood-ai-labs/m3pod/blob/v0.5.0/docs/RELEASE_PLAN.md).
