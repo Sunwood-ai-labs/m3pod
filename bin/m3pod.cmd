@@ -12,7 +12,7 @@ if %ERRORLEVEL% EQU 0 (
     exit /b %ERRORLEVEL%
 )
 
-wsl -l -q 2>nul | findstr /i /x "%M3POD_WSL_DISTRO%" >nul 2>nul
+wsl -d %M3POD_WSL_DISTRO% -- true >nul 2>nul
 if %ERRORLEVEL% EQU 0 (
     for /f "delims=" %%P in ('wsl -d %M3POD_WSL_DISTRO% -- wslpath -u "%SCRIPT_DIR%..\m3pod.py"') do set "WSL_SCRIPT=%%P"
     wsl -d %M3POD_WSL_DISTRO% -- env M3POD_HOME="%M3POD_WSL_HOME%" python3 "%WSL_SCRIPT%" %*
