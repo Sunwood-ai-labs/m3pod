@@ -1,0 +1,10 @@
+[Unit]
+Description=m3pod mcp
+
+[Service]
+EnvironmentFile=-%h/.config/m3pod/mcp.env
+ExecStart="%h/.local/bin/m3pod" mcp --http --port 18444
+Restart=on-failure
+
+[Install]
+WantedBy=default.target

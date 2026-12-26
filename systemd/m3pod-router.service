@@ -1,0 +1,10 @@
+[Unit]
+Description=m3pod router
+
+[Service]
+EnvironmentFile=-%h/.config/m3pod/router.env
+ExecStart="%h/.local/bin/m3pod" router --port 18443
+Restart=on-failure
+
+[Install]
+WantedBy=default.target

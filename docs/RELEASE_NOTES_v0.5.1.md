@@ -1,25 +1,34 @@
-# m3pod v0.5.1 — Streamable HTTP で MCP に接続
+![m3pod v0.5.1](https://raw.githubusercontent.com/Sunwood-ai-labs/m3pod/main/docs/assets/release-v0.5.1-header.png)
+
+# m3pod v0.5.1 — MCP over Streamable HTTP
 
 2026-12-26
 
-別の端末の M3 Code から、Tailscale Serve 経由でホストの MCP サーバーに接続できます。ローカルで stdio を使う場合は、引き続き `m3pod mcp` で起動できます。
+M3 Code can now connect to the host’s MCP server from another device through Tailscale Serve. For local connections over stdio, continue to use `m3pod mcp`.
 
-## M3 Code から Tailscale Serve 経由で接続する
+## Connect M3 Code through Tailscale Serve
 
-ホストで Streamable HTTP サーバーを起動します。
+Start the Streamable HTTP server on the host.
 
 ```bash
 m3pod mcp --http --port 18444
 ```
 
-トークンを指定する場合は起動時に `--token "$MCP_TOKEN"` を追加します。別のターミナルで Tailscale Serve を設定します。すでに noVNC ルーターが同じ HTTPS ポートを使っている場合は、MCP 用に別の HTTPS ポートを選んでください。
+To supply your own token, add `--token "$MCP_TOKEN"` at startup. Configure Tailscale Serve in a second terminal. If the noVNC router already uses the same HTTPS port, choose a different HTTPS port for MCP.
 
 ```bash
 tailscale serve --bg http://127.0.0.1:18444
 ```
 
-同じ Tailnet の端末で、M3 Code の MCP 接続先に Serve が表示した HTTPS URL の末尾に `/mcp` を付けた URL（例 `https://<host>.<tailnet>.ts.net/mcp`）を指定します。`POST /mcp` のリクエストには `Authorization: Bearer <token>` を設定し、`<token>` をサーバーのトークンに置き換えてください。接続後はツール一覧に `m3pod_thread_list` があることを確認します。
+On another device in the same tailnet, append `/mcp` to the HTTPS URL printed by Serve and enter it as the MCP endpoint in M3 Code. For example, use `https://<host>.<tailnet>.ts.net/mcp`.
 
-## HTTP クライアントの実装
+Send `Authorization: Bearer <token>` with each `POST /mcp` request, replacing `<token>` with the server token. After connecting, check that `m3pod_thread_list` appears in the tool list.
 
-サーバーは Bearer 認証と Origin 検証を行い、JSON または Server-Sent Events（SSE）で応答します。初期化時に受け取った `Mcp-Session-Id` を以降のリクエストヘッダーに含めます。
+## HTTP client support
+
+The server authenticates bearer tokens, validates the `Origin` header, and returns either JSON or server-sent events (SSE). Save the `Mcp-Session-Id` response header from initialization and include it in subsequent request headers.
+
+## Verification
+
+- **Live HTTP/SSE check** — The Streamable HTTP transport passed live testing (`STREAMABLE_MCP_LIVE_PASSED`).
+- **Unit tests** — **39/39 passed**.

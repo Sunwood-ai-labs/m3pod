@@ -16,7 +16,7 @@ import sys
 from pathlib import Path
 from typing import Any
 
-VERSION = "0.5.1"
+VERSION = "1.0.0"
 DEFAULT_IMAGE = "m3pod-worker:latest"
 CONTAINER_PREFIX = "m3pod-worker-"
 VOLUME_PREFIX = "m3pod-ws-"

@@ -21,19 +21,21 @@ Semantic Versioning（`vMAJOR.MINOR.PATCH`）を採用します。
 | **`v0.2.0`** | Phase 2 | **ブラウザ＆エージェント実戦版** | Playwright / Chromium 同梱（非 root `mode=sandbox` 検証）、Claude Code / Codex CLI 導入オプション、SIGTERM 即停止修正反映、日本語フォント選択ビルド、`stats` / `info` / `prune` | 実機で非 root Playwright Chromium 描画＆スクショ・`claude` / `codex` 起動確認（`latest`: 1.04 GB / `full`: 2.68 GB） | **✅ 公開済み** |
 | **`v0.3.0`** | Phase 3 | **Tailscale Serve 画面ルーター版** | ホスト側画面ルーター（`/sessions/<worker>/` 集約）、セッション一覧 UI、ルーターのトークン認証と Origin 検証 | LAN 露出ゼロで PC / スマホから Tailscale HTTPS 経由の複数画面切替を確認 | **✅ 公開済み** |
 | **`v0.4.0`** | Phase 4 | **Git Broker（認証分離）版** | `git bundle` 経由のホスト側 Git Broker、許可ブランチ限定 push、`main` 直 push / force push 拒否、JSONL 監査ログ | ワーカーから長期 SSH 鍵・秘密鍵へアクセス不可、許可外ブランチへの push 拒否テスト合格 | **✅ 公開済み** |
-| **`v0.5.0`** | Phase 5 | **M3 Code 連携版** | スレッド別ワーカー、プレビューポート転送、stdio MCP サーバー、M3 Code 用スキル | M3 Code 上の新規スレッド作成→独立ワーカー稼働→終了整理の通し検証 | **✅ 準備完了（今回リリース）** |
-| **`v1.0.0`** | Phase 6 | **Linux 本番 Quadlet & マルチアーチ安定版** | `~/.config/containers/systemd/` Quadlet 一式、`install.sh` / `uninstall.sh`、`linux/amd64` + `linux/arm64` イメージ公開、Btrfs / ZFS スナップショット対応 | amd64（Linux / WSL2）＋ arm64（Raspberry Pi 5 / Apple Silicon）実機で同一 E2E 合格、撤去テスト合格 | **🔜 次リリース** |
+| **`v0.5.0`** | Phase 5 | **M3 Code 連携版** | スレッド別ワーカー、プレビューポート転送、stdio MCP サーバー、M3 Code 用スキル | M3 Code 上の新規スレッド作成→独立ワーカー稼働→終了整理の通し検証 | **✅ 公開済み** |
+| **`v0.5.1`** | Phase 5 | **Streamable HTTP MCP** | `/mcp`、Bearer 認証、Origin 検証、セッション管理 | HTTP 経由の MCP 接続と認証の検証 | **✅ 公開済み** |
+| **`v1.0.0`** | Phase 6 | **Linux 本番 Quadlet & マルチアーチ安定版** | `~/.config/containers/systemd/` Quadlet 一式、`install.sh` / `uninstall.sh`、`linux/amd64` + `linux/arm64` イメージ公開、Btrfs / ZFS スナップショット対応 | amd64（Linux / WSL2）＋ arm64（Raspberry Pi 5 / Apple Silicon）実機で同一 E2E 合格、撤去テスト合格 | **✅ 準備完了（今回安定版リリース）** |
+
 
 ---
 
 ## 3. 配布チャネル
 
 1. **ソースコード & CLI**: GitHub Releases（`https://github.com/Sunwood-ai-labs/m3pod/releases`）
-   - タグ付け（`v0.x.y`）ごとにリリースノート・変更点・互換性メモを公開。
-2. **ワーカー OCI イメージ（`v0.2.0` 以降で自動化）**: GitHub Container Registry（GHCR）
-   - `ghcr.io/sunwood-ai-labs/m3pod-worker:v0.x.y`（バージョン固定・digest 再現可能）
+   - タグ付け（`vX.Y.Z`）ごとにリリースノート・変更点・互換性メモを公開。
+2. **ワーカー OCI イメージ（`v1.0.0` で自動化）**: GitHub Container Registry（GHCR）
+   - `ghcr.io/sunwood-ai-labs/m3pod-worker:v1.0.0`（バージョン固定・digest 再現可能）
    - `ghcr.io/sunwood-ai-labs/m3pod-worker:latest`
-   - `v1.0.0` までに `linux/amd64` + `linux/arm64` のマルチアーチマニフェストを自動ビルド。
+   - `linux/amd64` + `linux/arm64` のマルチアーチマニフェストを自動ビルド。
 
 ---
 

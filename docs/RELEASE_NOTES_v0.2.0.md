@@ -1,40 +1,41 @@
 ![m3pod v0.2.0](https://raw.githubusercontent.com/Sunwood-ai-labs/m3pod/main/docs/assets/release-v0.2.0-header.png)
 
-## ハイライト
+# m3pod v0.2.0 — Optional browser and agent tools
 
-m3pod v0.2.0 は、**Playwright Chromium・Claude Code・Codex CLI を選択同梱できる実戦向けリリース**です。  
-デフォルトのワーカーイメージは引き続き軽量（**1.04 GB**）のまま維持しつつ、必要なときだけ `--playwright`・`--agents`・`--cjk-fonts` を付けてフル機能イメージをビルドできます。
+The default worker image stays at **1.04 GB**. Choose which tools to include at build time, from Chromium and Playwright to Claude Code, Codex CLI, and CJK fonts.
 
-あわせて、日常運用のための **`stats` / `info` / `prune`** コマンド、SIGTERM 受信時の即停止改善、SVG ベースのリリースヘッダー自動生成スクリプトを追加しました。
+## Build options
 
-## 主な変更点
+Combine these flags with `m3pod build` to customize the image.
 
-- **選択式ビルドオプション（`m3pod build`）**
-  - `--playwright`: Playwright + Chromium（依存ライブラリ込み、非 root の `agent` ユーザーで利用可能）
-  - `--agents`: `@anthropic-ai/claude-code` と `@openai/codex` をグローバル導入
-  - `--cjk-fonts`: `fonts-noto-cjk` を追加導入
-- **運用コマンドの追加**
-  - `m3pod stats`: 稼働中ワーカーの CPU・メモリ・PID 使用量を表示
-  - `m3pod info <name>`: ワーカーの状態・イメージ・ボリューム・noVNC ポート・チェックポイント件数を表示
-  - `m3pod prune`: 停止中の管理対象コンテナと dangling イメージを掃除し、ディスク使用量を表示
-- **停止速度と品質の改善**
-  - `worker/entrypoint.sh` の SIGTERM ハンドリングを改善し、`destroy` / `reset` 時の 10 秒待ちを解消
-  - SVG から 2x PNG（3200×1280）を再生成する `scripts/render_header.ps1` を追加
-
-## 実機での検証結果（Gドライブ専用 WSL2 Podman 4.9.3）
-
-[E2E 検証スクリプト（フル版）](https://github.com/Sunwood-ai-labs/m3pod/blob/v0.2.0/tests/e2e_full_verify.sh)および単体テストで以下を確認しました。
-
-| 検証項目 | 実測結果 |
+| Flag | What it installs |
 |---|---|
-| イメージサイズ | `m3pod-worker:latest` = **1.04 GB** / `m3pod-worker:full`（`--playwright --agents`）= **2.68 GB** |
-| エージェント CLI（非 root `agent`） | `claude`（`2.1.358`）/ `codex`（`codex-cli 0.180.0`）ともに起動確認 |
-| Playwright Chromium 描画 | 非 root・**`mode=sandbox`（`--no-sandbox` 不要）** でローカル HTTP ページを描画し、PNG スクショ（14 KB）生成成功 |
-| 運用コマンド & SIGTERM | `info` / `stats` / `prune` 正常動作、`destroy` は SIGTERM 警告ゼロ・**3.36 秒**で完了 |
-| 単体テスト | `python -m unittest discover -s tests -v` **14/14 合格** |
+| `--playwright` | Playwright, Chromium, and their dependencies, ready for the non-root `agent` user |
+| `--agents` | Global installations of `@anthropic-ai/claude-code` and `@openai/codex` |
+| `--cjk-fonts` | The `fonts-noto-cjk` package |
 
-## 次のリリース v0.3.0
+## Worker operations
 
-Phase 3 として、複数ワーカーの仮想画面を LAN 非公開のまま `https://<host>.<tailnet>.ts.net/sessions/<worker>/` に集約する **Tailscale Serve 画面ルーター＆セッション一覧 UI** を実装予定です。
+- `m3pod stats` shows CPU, memory, and PID usage for running workers.
+- `m3pod info <name>` shows worker status, image, volume, noVNC port, and checkpoint count.
+- `m3pod prune` removes stopped managed containers and dangling images, then reports disk usage.
 
-[クイックスタート](https://github.com/Sunwood-ai-labs/m3pod/blob/v0.2.0/README.md#クイックスタート) · [ロードマップ](https://github.com/Sunwood-ai-labs/m3pod/blob/v0.2.0/docs/ROADMAP.md) · [リリース計画](https://github.com/Sunwood-ai-labs/m3pod/blob/v0.2.0/docs/RELEASE_PLAN.md)
+Updated SIGTERM handling in `worker/entrypoint.sh` eliminates the 10-second wait during `destroy` and `reset`. The new `scripts/render_header.ps1` script regenerates release headers from SVG as 2× PNGs (3200 × 1280).
+
+## Verification
+
+The [full end-to-end suite](https://github.com/Sunwood-ai-labs/m3pod/blob/v0.2.0/tests/e2e_full_verify.sh) and unit tests ran on a dedicated WSL2 installation on drive G with Podman 4.9.3.
+
+| Check | Result |
+|---|---|
+| Image size | `m3pod-worker:latest` measured **1.04 GB**. `m3pod-worker:full` built with `--playwright --agents` measured **2.68 GB**. |
+| Agent CLIs | Both `claude` (`2.1.358`) and `codex` (`codex-cli 0.180.0`) started as the non-root `agent` user. |
+| Playwright and Chromium | Chromium rendered a local HTTP page as a non-root user in `mode=sandbox` without `--no-sandbox` and saved a 14 KB PNG screenshot. |
+| Operations and shutdown | `info`, `stats`, and `prune` passed. `destroy` finished in **3.36 seconds** with no SIGTERM warnings. |
+| Unit tests | **14/14 passed** with `python -m unittest discover -s tests -v`. |
+
+## Planned for v0.3.0
+
+Phase 3 will introduce a Tailscale Serve display router and session list. The planned route, `https://<host>.<tailnet>.ts.net/sessions/<worker>/`, will bring worker desktops together without exposing them to the LAN.
+
+[Quick start](https://github.com/Sunwood-ai-labs/m3pod/blob/main/README.md#quick-start) · [Roadmap (Japanese)](https://github.com/Sunwood-ai-labs/m3pod/blob/v0.2.0/docs/ROADMAP.md) · [Release plan (Japanese)](https://github.com/Sunwood-ai-labs/m3pod/blob/v0.2.0/docs/RELEASE_PLAN.md)

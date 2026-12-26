@@ -23,8 +23,12 @@ jobs:
         if: runner.os == 'Linux'
         shell: bash
         run: |
-          for script in worker/*.sh bin/m3pod tests/e2e_verify.sh; do
+          for script in worker/*.sh bin/m3pod tests/e2e_verify.sh install.sh uninstall.sh tests/test_installer.sh; do
             bash -n "$script"
           done
           python m3pod.py --version
           python m3pod.py --help
+      - name: Test installer
+        if: runner.os == 'Linux'
+        shell: bash
+        run: bash tests/test_installer.sh

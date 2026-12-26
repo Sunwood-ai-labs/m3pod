@@ -1,0 +1,12 @@
+[Unit]
+Description=m3pod worker %i
+
+[Container]
+Image=ghcr.io/sunwood-ai-labs/m3pod-worker:latest
+Volume=m3pod-ws-%i:/workspace
+PublishPort=127.0.0.1::6080
+NoNewPrivileges=true
+ShmSize=1g
+Tmpfs=/tmp:rw,size=1g
+Label=m3pod.managed=true
+Label=m3pod.worker=%i

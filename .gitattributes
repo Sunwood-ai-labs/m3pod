@@ -3,3 +3,5 @@
 bin/m3pod text eol=lf
 Containerfile text eol=lf
 *.cmd text eol=crlf
+*.service text eol=lf
+*.container text eol=lf

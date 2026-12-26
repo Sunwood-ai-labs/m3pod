@@ -13,7 +13,8 @@
 | **Phase 3** | **Tailscale Serve 画面ルーター＆スマホ閲覧** | ホスト側画面ルーター（`https://<host>.<tailnet>.ts.net/sessions/<worker>/` へ集約）、セッション一覧ダッシュボード、ルーターのトークン認証と Origin 検証 | 複数ワーカーの画面を LAN 非公開のまま、手元 PC / スマホから Tailscale HTTPS で切り替えて閲覧・操作可能 | **✅ 完了（v0.3.0）** |
 | **Phase 4** | **Git Broker（認証分離・安全な push）** | `git bundle` 経由のホスト側 Git Broker、許可ブランチ限定 push、`main` 直 push / force push 禁止、JSONL 監査ログ | ワーカー内に長期 SSH 鍵を置かずに clone〜ローカルコミット〜許可ブランチ push まで完結し、許可外ブランチへの push が確実に拒否される | **✅ 完了（v0.4.0）** |
 | **Phase 5** | **M3 Code ネイティブ連携** | スレッド別ワーカー、プレビューポート転送、stdio MCP サーバー、M3 Code 用スキル | M3 Code 上で新規スレッドを立てると自動で独立した `m3pod` ワーカーが割り当てられ、閉じると整理される | **✅ 完了（v0.5.0）** |
-| **Phase 6** | **Linux 本番 Quadlet & マルチアーチ配布** | Linux ホスト向け Quadlet（`~/.config/containers/systemd/`）＋ `install.sh` / `uninstall.sh`、`linux/amd64` + `linux/arm64` マルチアーチビルド＆GitHub Releases / GHCR 配布、Btrfs / ZFS 高速スナップショット対応 | Proxmox / ホームラボ Linux / Raspberry Pi 5 / Apple Silicon（Podman Machine）の同一テスト合格 | **🔜 次の一手** |
+| **Phase 6** | **Linux 本番 Quadlet & マルチアーチ配布** | Linux ホスト向け Quadlet（`~/.config/containers/systemd/`）＋ `install.sh` / `uninstall.sh`、`linux/amd64` + `linux/arm64` マルチアーチビルド＆GitHub Releases / GHCR 配布、Btrfs / ZFS 高速スナップショット対応 | Proxmox / ホームラボ Linux / Raspberry Pi 5 / Apple Silicon（Podman Machine）の同一テスト合格 | **✅ 完了（v1.0.0）** |
+
 
 ---
 
