@@ -16,7 +16,7 @@ import sys
 from pathlib import Path
 from typing import Any
 
-VERSION = "0.2.0"
+VERSION = "0.3.0"
 DEFAULT_IMAGE = "m3pod-worker:latest"
 CONTAINER_PREFIX = "m3pod-worker-"
 VOLUME_PREFIX = "m3pod-ws-"
@@ -527,6 +527,13 @@ def cmd_destroy(args: argparse.Namespace) -> int:
     return res.returncode
 
 
+def cmd_router(args: argparse.Namespace) -> int:
+    import router
+
+    router.run_router(port=args.port, token=args.token, require_auth=not args.no_auth)
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="m3pod",
@@ -534,6 +541,12 @@ def build_parser() -> argparse.ArgumentParser:
     )
     parser.add_argument("--version", "-V", action="version", version=f"%(prog)s {VERSION}")
     sub = parser.add_subparsers(dest="subcommand", required=True)
+
+    p_router = sub.add_parser("router", help="Start the m3pod router")
+    p_router.add_argument("--port", type=int, default=18443, help="Listen port (default: 18443)")
+    p_router.add_argument("--token", help="Authentication token")
+    p_router.add_argument("--no-auth", action="store_true", help="Disable authentication")
+    p_router.set_defaults(func=cmd_router)
 
     p_doc = sub.add_parser("doctor", help="Check Podman engine and host readiness")
     p_doc.set_defaults(func=cmd_doctor)

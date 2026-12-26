@@ -4,6 +4,14 @@
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-26
+
+### Added
+
+- `m3pod router` で複数ワーカーの noVNC 画面をホストの1ポートに集約。既定ポートは `18443`。
+- `/sessions/` の一覧から各ワーカーの `/sessions/<worker>/vnc.html` を開けるようにした。
+- ルーターにトークン認証と Origin 検証を追加。Tailscale Serve 経由でスマホ・PC から閲覧する手順を README に掲載。
+
 ## [0.2.0] - 2026-12-26
 
 ### Added

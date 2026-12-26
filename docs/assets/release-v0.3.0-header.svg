@@ -1,0 +1,100 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 640" width="1600" height="640">
+  <defs>
+    <pattern id="dotGrid" width="24" height="24" patternUnits="userSpaceOnUse">
+      <circle cx="1" cy="1" r="1" fill="#2A2F3D" />
+    </pattern>
+
+    <radialGradient id="subtleLight" cx="78%" cy="22%" r="55%">
+      <stop offset="0%" stop-color="#1A1F2E" stop-opacity="0.55" />
+      <stop offset="100%" stop-color="#090A0D" stop-opacity="0" />
+    </radialGradient>
+
+    <linearGradient id="gridMaskGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.08" />
+      <stop offset="55%" stop-color="#FFFFFF" stop-opacity="0.22" />
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0.55" />
+    </linearGradient>
+    <mask id="gridMask">
+      <rect width="1600" height="640" fill="url(#gridMaskGrad)" />
+    </mask>
+
+    <linearGradient id="termBg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#13161E" />
+      <stop offset="100%" stop-color="#0E1016" />
+    </linearGradient>
+
+    <linearGradient id="cardEdge" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#2A2F3D" stop-opacity="0.2" />
+      <stop offset="50%" stop-color="#4B5568" stop-opacity="0.7" />
+      <stop offset="100%" stop-color="#2A2F3D" stop-opacity="0.2" />
+    </linearGradient>
+  </defs>
+
+  <rect width="1600" height="640" fill="#090A0D" />
+  <rect width="1600" height="640" fill="url(#subtleLight)" />
+  <rect width="1600" height="640" fill="url(#dotGrid)" mask="url(#gridMask)" />
+
+  <line x1="0" y1="1" x2="1600" y2="1" stroke="#1C202B" stroke-width="1" />
+  <line x1="0" y1="639" x2="1600" y2="639" stroke="#1C202B" stroke-width="1" />
+
+  <!-- LEFT COLUMN -->
+  <rect x="88" y="106" width="8" height="8" rx="1.5" fill="#FF5A36" />
+  <text x="116" y="114" fill="#9AA3B2" font-family="Consolas, 'Cascadia Mono', 'DejaVu Sans Mono', monospace" font-size="15" font-weight="600" letter-spacing="2.4">SUNWOOD AI LABS  /  RELEASE v0.3.0</text>
+
+  <text x="84" y="252" fill="#F8FAFC" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="136" font-weight="700" letter-spacing="-5.5">m3pod</text>
+
+  <text x="88" y="318" fill="#CBD5E1" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="27" font-weight="400" letter-spacing="-0.3">Unified noVNC screen router</text>
+  <text x="88" y="356" fill="#94A3B8" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="27" font-weight="400" letter-spacing="-0.3">over Tailscale Serve.</text>
+
+  <line x1="88" y1="420" x2="640" y2="420" stroke="#222734" stroke-width="1.5" />
+
+  <text x="88" y="458" fill="#64748B" font-family="Consolas, 'Cascadia Mono', monospace" font-size="13" font-weight="600" letter-spacing="1.6">ROUTER</text>
+  <text x="88" y="486" fill="#E2E8F0" font-family="'Segoe UI', Arial, sans-serif" font-size="18" font-weight="600">One HTTPS URL</text>
+
+  <text x="298" y="458" fill="#64748B" font-family="Consolas, 'Cascadia Mono', monospace" font-size="13" font-weight="600" letter-spacing="1.6">SESSIONS</text>
+  <text x="298" y="486" fill="#E2E8F0" font-family="'Segoe UI', Arial, sans-serif" font-size="18" font-weight="600">Worker list</text>
+
+  <text x="502" y="458" fill="#64748B" font-family="Consolas, 'Cascadia Mono', monospace" font-size="13" font-weight="600" letter-spacing="1.6">ACCESS</text>
+  <text x="502" y="486" fill="#E2E8F0" font-family="'Segoe UI', Arial, sans-serif" font-size="18" font-weight="600">Token + Origin</text>
+
+  <text x="88" y="556" fill="#525C6E" font-family="Consolas, 'Cascadia Mono', monospace" font-size="14" letter-spacing="0.8">Phone or desktop  ·  Tailnet only</text>
+
+  <!-- RIGHT COLUMN: Terminal Window -->
+  <g transform="translate(744, 88)">
+    <rect x="-1" y="-1" width="768" height="464" rx="14" fill="none" stroke="#1E2330" stroke-width="1.5" />
+    <rect x="0" y="0" width="766" height="462" rx="13" fill="url(#termBg)" />
+    <line x1="24" y1="0.5" x2="742" y2="0.5" stroke="url(#cardEdge)" stroke-width="1" />
+
+    <path d="M 13 0 H 753 A 13 13 0 0 1 766 13 V 46 H 0 V 13 A 13 13 0 0 1 13 0 Z" fill="#161923" />
+    <line x1="0" y1="46" x2="766" y2="46" stroke="#222734" stroke-width="1" />
+
+    <circle cx="24" cy="23" r="5" fill="#2D3342" />
+    <circle cx="42" cy="23" r="5" fill="#2D3342" />
+    <circle cx="60" cy="23" r="5" fill="#2D3342" />
+
+    <text x="383" y="28" text-anchor="middle" fill="#7D8799" font-family="Consolas, 'Cascadia Mono', monospace" font-size="13.5" letter-spacing="0.5">m3pod — screen router</text>
+
+    <circle cx="676" cy="23" r="4" fill="#FF5A36" />
+    <text x="700" y="27.5" fill="#94A3B8" font-family="Consolas, 'Cascadia Mono', monospace" font-size="12.5">v0.3.0</text>
+
+    <g font-family="Consolas, 'Cascadia Mono', 'DejaVu Sans Mono', monospace" font-size="16">
+      <text x="28" y="92" fill="#FF5A36">$</text>
+      <text x="48" y="92" fill="#F1F5F9">m3pod router --port 18443</text>
+      <text x="48" y="123" fill="#94A3B8">http://127.0.0.1:18443</text>
+
+      <text x="28" y="173" fill="#FF5A36">$</text>
+      <text x="48" y="173" fill="#F1F5F9">tailscale serve http://127.0.0.1:18443</text>
+      <text x="48" y="204" fill="#CBD5E1">https://&lt;host&gt;.ts.net/sessions/</text>
+
+      <text x="48" y="266" fill="#94A3B8">WORKER</text>
+      <text x="230" y="266" fill="#94A3B8">SCREEN</text>
+      <text x="48" y="305" fill="#FF5A36">feat-ui</text>
+      <text x="230" y="305" fill="#F1F5F9">/sessions/feat-ui/vnc.html</text>
+      <text x="48" y="344" fill="#CBD5E1">test-api</text>
+      <text x="230" y="344" fill="#CBD5E1">/sessions/test-api/vnc.html</text>
+    </g>
+
+    <line x1="0" y1="406" x2="766" y2="406" stroke="#1E2330" stroke-width="1" />
+    <text x="28" y="438" fill="#94A3B8" font-family="Consolas, monospace" font-size="14">HTTPS via Tailscale Serve  ·  Loopback workers</text>
+  </g>
+</svg>

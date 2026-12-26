@@ -18,9 +18,9 @@ Semantic Versioning（`vMAJOR.MINOR.PATCH`）を採用します。
 | バージョン | 対応 Phase | テーマ | 含まれる主な成果物 | リリース判定ゲート（必須） | 状態 |
 |---|---|---|---|---|---|
 | **`v0.1.0`** | Phase 1 | **CLI MVP & Gドライブ / WSL2 基盤** | `Containerfile`、`m3pod` CLI、オンデマンド仮想画面（`Xvfb + x11vnc + noVNC`）、`checkpoint / restore / reset`、Windows `m3pod.cmd` の WSL2 自動ルーティング | 単体テスト全パス＋WSL2 Podman 上での `tests/e2e_verify.sh` 全パス（`ALL_E2E_CHECKS_PASSED`） | **✅ 公開済み** |
-| **`v0.2.0`** | Phase 2 | **ブラウザ＆エージェント実戦版** | Playwright / Chromium 同梱（非 root `mode=sandbox` 検証）、Claude Code / Codex CLI 導入オプション、SIGTERM 即停止修正反映、日本語フォント選択ビルド、`stats` / `info` / `prune` | 実機で非 root Playwright Chromium 描画＆スクショ・`claude` / `codex` 起動確認（`latest`: 1.04 GB / `full`: 2.68 GB） | **✅ 準備完了（今回リリース）** |
-| **`v0.3.0`** | Phase 3 | **Tailscale Serve 画面ルーター版** | ホスト側画面ルーター（`/sessions/<worker>/` 集約）、セッション一覧 UI、VNC パスワード自動生成＋Origin / Tailscale ユーザー検証 | LAN 露出ゼロで PC / スマホから Tailscale HTTPS 経由の複数画面切替を確認 | **🔜 次リリース** |
-| **`v0.4.0`** | Phase 4 | **Git Broker（認証分離）版** | ホスト側 Git Credential Broker、GitHub App 短命トークン（1時間失効）、許可ブランチ限定 push、`main` 直 push / force push 拒否、監査ログ | ワーカーから長期 SSH 鍵・秘密鍵へアクセス不可、許可外ブランチへの push 拒否テスト合格 | 予定 |
+| **`v0.2.0`** | Phase 2 | **ブラウザ＆エージェント実戦版** | Playwright / Chromium 同梱（非 root `mode=sandbox` 検証）、Claude Code / Codex CLI 導入オプション、SIGTERM 即停止修正反映、日本語フォント選択ビルド、`stats` / `info` / `prune` | 実機で非 root Playwright Chromium 描画＆スクショ・`claude` / `codex` 起動確認（`latest`: 1.04 GB / `full`: 2.68 GB） | **✅ 公開済み** |
+| **`v0.3.0`** | Phase 3 | **Tailscale Serve 画面ルーター版** | ホスト側画面ルーター（`/sessions/<worker>/` 集約）、セッション一覧 UI、ルーターのトークン認証と Origin 検証 | LAN 露出ゼロで PC / スマホから Tailscale HTTPS 経由の複数画面切替を確認 | **✅ 準備完了（今回リリース）** |
+| **`v0.4.0`** | Phase 4 | **Git Broker（認証分離）版** | ホスト側 Git Credential Broker、GitHub App 短命トークン（1時間失効）、許可ブランチ限定 push、`main` 直 push / force push 拒否、監査ログ | ワーカーから長期 SSH 鍵・秘密鍵へアクセス不可、許可外ブランチへの push 拒否テスト合格 | **🔜 次リリース** |
 | **`v0.5.0`** | Phase 5 | **M3 Code 連携版** | M3 Code Linked environments / 環境アダプター、スレッド ID 連動ワーカー自動生成・破棄、プレビューポート自動転送 | M3 Code 上の新規スレッド作成→独立ワーカー稼働→終了整理の通し検証 | 予定 |
 | **`v1.0.0`** | Phase 6 | **Linux 本番 Quadlet & マルチアーチ安定版** | `~/.config/containers/systemd/` Quadlet 一式、`install.sh` / `uninstall.sh`、`linux/amd64` + `linux/arm64` イメージ公開、Btrfs / ZFS スナップショット対応 | amd64（Linux / WSL2）＋ arm64（Raspberry Pi 5 / Apple Silicon）実機で同一 E2E 合格、撤去テスト合格 | 予定 |
 

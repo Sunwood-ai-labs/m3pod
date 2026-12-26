@@ -10,6 +10,18 @@ import m3pod
 
 
 class TestM3PodCLI(unittest.TestCase):
+    def test_router(self):
+        for flags, port, token, require_auth in [
+            ([], 18443, None, True),
+            (["--port", "19000", "--token", "secret"], 19000, "secret", True),
+            (["--no-auth"], 18443, None, False),
+        ]:
+            router = mock.Mock()
+            with self.subTest(flags=flags), mock.patch.dict(sys.modules, {"router": router}):
+                self.assertEqual(m3pod.main(["router", *flags]), 0)
+                router.run_router.assert_called_once_with(
+                    port=port, token=token, require_auth=require_auth)
+
     def test_build_features(self):
         parser = m3pod.build_parser()
         for flag, key in [("--playwright", "INSTALL_PLAYWRIGHT"),

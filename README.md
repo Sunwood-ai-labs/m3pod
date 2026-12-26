@@ -1,4 +1,4 @@
-![m3pod v0.2.0 Header](docs/assets/release-v0.2.0-header.png)
+![m3pod v0.3.0 Header](docs/assets/release-v0.3.0-header.png)
 
 # m3pod
 
@@ -88,6 +88,31 @@ bash bin/m3pod destroy demo
 
 作業後に `bash bin/m3pod prune` を実行すると、停止中の m3pod ワーカーと、Podman の dangling イメージ（タグがなく、コンテナから参照されていないイメージ）を削除し、ディスク使用量を表示します。**確認なしで削除され、イメージは m3pod 以外のものも対象です。** 先に `bash bin/m3pod ls` と `podman images --filter dangling=true` で対象を確認してください。
 
+## スマホ・PC からワーカーの画面を切り替える
+
+ホストと閲覧端末を同じ Tailnet に接続します。以下はビルド済みのホストで、新しいワーカーを2つ起動する例です。既存のワーカーを使う場合は `create` を省き、名前を読み替えてください。
+
+```bash
+bash bin/m3pod create feat-ui
+bash bin/m3pod create test-api
+bash bin/m3pod display start feat-ui
+bash bin/m3pod display start test-api
+bash bin/m3pod router --port 18443
+```
+
+ルーターを起動したまま、別の端末でホストの転送設定を確認します。既存の Serve 設定がある場合は、同じ HTTPS ポートの割り当てに注意してください。
+
+```bash
+tailscale serve status
+tailscale serve http://127.0.0.1:18443
+```
+
+1. スマホまたは PC で Tailscale を有効にします。初回は Serve が表示した HTTPS URL にルーターのトークンを付け、`https://<host>.<tailnet>.ts.net/?token=<TOKEN>` を開きます。トークン付き URL は共有しないでください。
+2. 認証後は同じブラウザで `/sessions/` を開き、一覧から `feat-ui` を選びます。ブックマークにはトークンを含めず、`https://<host>.<tailnet>.ts.net/sessions/` を使います。画面のパスは `/sessions/feat-ui/vnc.html` です。
+3. 一覧に戻って `test-api` を選ぶと、同じホスト名で別の画面を開けます。閲覧を終えたら Serve とルーターをそれぞれ Ctrl+C で停止します。
+
+Tailnet 経由で使うときは認証を有効に保ち、Funnel は使わないでください。ルーターのトークンと、各ワーカーに設定する VNC パスワードは別のものです。
+
 ## セキュリティ境界
 
 - Rootless Podman を推奨します。`doctor` は実行状態を表示します。標準イメージでは非 root の `agent` として動作し、起動時に `no-new-privileges` を指定します。
@@ -113,6 +138,7 @@ bash bin/m3pod destroy demo
 | `exec NAME -- COMMAND ...` | ワーカー内でコマンドを実行 |
 | `shell NAME` | 対話型 Bash を開く |
 | `display start NAME` / `display status NAME` / `display stop NAME` | 仮想画面を起動、確認、停止 |
+| `router [--port PORT] [--token TOKEN]` | noVNC の画面ルーターとセッション一覧を起動（既定ポート 18443） |
 | `checkpoint NAME [--name LABEL]` | `/workspace` をホストに保存 |
 | `checkpoints NAME` | 保存済みチェックポイントを一覧表示 |
 | `restore NAME LABEL` | `/workspace` を保存時点の内容で置換 |
@@ -126,6 +152,7 @@ bash bin/m3pod destroy demo
 m3pod/
 ├── bin/                       CLI の起動スクリプト
 ├── m3pod.py                   CLI 本体
+├── router.py                  セッション一覧と noVNC への転送
 ├── Containerfile              ワーカーイメージの定義
 ├── worker/                    ワーカー内で使うスクリプト
 ├── docs/assets/               リリースヘッダーの SVG と PNG
@@ -137,7 +164,7 @@ Windows の PowerShell で `.\scripts\render_header.ps1` を実行すると、Ed
 ## ドキュメント
 
 - [設計と隔離の仕組み](docs/DESIGN.md) · [ロードマップ](docs/ROADMAP.md) · [リリース計画](docs/RELEASE_PLAN.md)
-- [v0.2.0 リリースノート](docs/RELEASE_NOTES_v0.2.0.md) · [v0.1.0 リリースノート](docs/RELEASE_NOTES_v0.1.0.md) · [変更履歴](CHANGELOG.md)
+- [v0.3.0 リリースノート](docs/RELEASE_NOTES_v0.3.0.md) · [v0.2.0 リリースノート](docs/RELEASE_NOTES_v0.2.0.md) · [v0.1.0 リリースノート](docs/RELEASE_NOTES_v0.1.0.md) · [変更履歴](CHANGELOG.md)
 - [セキュリティ報告](SECURITY.md) · [開発への参加](CONTRIBUTING.md) · [MIT ライセンス](LICENSE)
 
 Podman を使わずに単体テストを実行するには、リポジトリ直下で `python3 -m unittest discover -s tests -v` を実行します。
