@@ -1,106 +1,116 @@
+![m3pod v0.1.0 Header](docs/assets/release-v0.1.0-header.png)
+
 # m3pod
 
-**1スレッド＝1使い捨てコンテナで動かす、M3 Code 向け Podman エージェントワーカー環境**
+[![CI](https://github.com/Sunwood-ai-labs/m3pod/actions/workflows/ci.yml/badge.svg)](https://github.com/Sunwood-ai-labs/m3pod/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/Sunwood-ai-labs/m3pod)](https://github.com/Sunwood-ai-labs/m3pod/releases/latest)
+[![License MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+[![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-3776AB.svg)](https://www.python.org/downloads/)
 
-`t3os` の「AI エージェントが引っかからずに動く専用 Linux 環境＋スレッドごとの独立仮想画面」という発想を、Rootless Podman コンテナに落とし込んだプロジェクトです。  
-**M3 Code** を中心に、Claude Code / Codex / Antigravity などのコーディングエージェントと組み合わせて使うことを前提にしています。
+**M3 Code のスレッドごとに、独立した Linux 作業環境を用意する CLI です。** Rootless Podman でワーカーを作り、必要なときだけブラウザから仮想画面を開けます。
 
-> [!NOTE]
-> 現在は **MVP（CLI 単体版）** です。まずは `m3pod create / exec / display / checkpoint / reset / restore / destroy` の最小ループを確実に動かす構成に絞っています。
+たとえば、同じリポジトリで UI の修正とテストの更新を並行して進めるときは、ワーカーを2つ作ります。各ワーカーは専用の `/workspace` を持ち、片方の環境を作り直しても、もう片方の作業を続けられます。v0.1.0 ではワーカーの作成とスレッドへの割り当てを手動で行います。
 
----
+## t3os との違い
 
-## 本家 `t3os` との違い（X リプ欄の課題への回答）
+m3pod は、t3os の専用 Linux 環境とスレッド別の仮想画面という発想を、既存の開発マシンで使えるようにしました。
 
-| 観点 | 本家 `t3os` | `m3pod`（Podman 版） |
+| 観点 | t3os の設計 | m3pod v0.1.0 の設計 |
 |---|---|---|
-| 導入単位 | 余った PC のディスクを丸ごと消去（専用 OS） | **既存 Linux / WSL2 / Windows Podman に無破壊導入** |
-| 隔離単位 | PC 1 台まるごと | **1 スレッド（タスク）＝1 Rootless コンテナ** |
-| 破壊半径 | パスワードなし `sudo`＋SSH 鍵プリロード＋ロールバック不可 | **ホストホーム/SSH鍵/ソケット非マウント＋`reset` / `restore` で即復旧** |
-| アーキテクチャ | x86_64 専用（ARM64 非対応） | **マルチアーチ対応（`linux/amd64` + `linux/arm64`）** |
-| 仮想画面 | スレッドごとに VNC 生成 | **必要なときだけ `Xvfb + Openbox + x11vnc + noVNC` を起動（`127.0.0.1` 限定公開）** |
-| Windows 対応 | 未検証 | **WSL2 / Windows Podman Machine 対応（作業領域は Linux ボリュームで高速動作）** |
-
-詳細なアーキテクチャ・ロードマップ・リリース計画は [docs/DESIGN.md](docs/DESIGN.md)・[docs/ROADMAP.md](docs/ROADMAP.md)・[docs/RELEASE_PLAN.md](docs/RELEASE_PLAN.md) を参照してください。
-
----
+| 導入先 | 専用マシンに OS をインストール | 既存の Linux や WSL2 上でイメージをビルド |
+| 作業環境 | エージェント用のホスト OS | スレッドごとにコンテナと作業ボリュームを用意 |
+| 仮想画面 | スレッドごとに VNC 画面を用意 | ワーカーごとに必要なときだけ noVNC を起動 |
+| 環境の管理 | ホスト OS 単位 | ワーカー単位で OS 層の再作成と作業ファイルの復元を選択 |
 
 ## クイックスタート
 
-### 前提
-- Python 3.10 以上（標準ライブラリのみ・追加 pip パッケージ不要）
-- Podman（Linux Rootless Podman / WSL2 Ubuntu / Windows Podman Machine / macOS Podman Machine）
+Git、Python 3.10 以上、Podman を用意してください。CLI は Python 標準ライブラリだけで動きます。初回ビルドにはインターネット接続が必要です。
 
-### 1. 環境チェック＆イメージビルド
+### Linux / WSL2
+
+Linux または WSL2 の Bash で実行します。`doctor` の出力で `rootless=True` を確認してからビルドしてください。
+
 ```bash
-# Linux / WSL2 / macOS
-./bin/m3pod doctor
-./bin/m3pod build
+git clone https://github.com/Sunwood-ai-labs/m3pod.git
+cd m3pod
+bash bin/m3pod doctor
+bash bin/m3pod build
+bash bin/m3pod create demo
+bash bin/m3pod exec demo -- id
+bash bin/m3pod display start demo
+```
 
-# Windows (PowerShell)
+`id` に `agent` が表示されます。続いて表示される `http://127.0.0.1:<port>/vnc.html` をブラウザで開くと、ワーカーのデスクトップを確認できます。
+
+### Windows / PowerShell
+
+`bin\m3pod.cmd` は Windows の PATH に `podman` があれば Windows の Python を使います。見つからない場合は指定した WSL2 ディストリビューションを確認し、利用できればその中の `python3` と Podman に処理を渡します。どちらも見つからない場合は Windows の Python に戻ります。
+
+以下は WSL2 の Ubuntu に Python と Podman を導入済みで、Windows 側に `podman` がない場合の例です。`Ubuntu` は `wsl -l -v` に表示される名前に合わせてください。
+
+```powershell
+git clone https://github.com/Sunwood-ai-labs/m3pod.git
+cd m3pod
+$env:M3POD_WSL_DISTRO = "Ubuntu"
+$env:M3POD_WSL_HOME = "/tmp/m3pod-demo"
 .\bin\m3pod.cmd doctor
 .\bin\m3pod.cmd build
+.\bin\m3pod.cmd create demo
+.\bin\m3pod.cmd display start demo
 ```
 
-### 2. ワーカーの作成とエージェント起動
+既定値は `M3POD_WSL_DISTRO=m3pod`、`M3POD_WSL_HOME=/mnt/g/m3pod/data` です。上の例では一時領域を使います。チェックポイントを残す場合は、書き込み可能な永続ディレクトリを指定してください。
+
+### ファイルを保存して復元する
+
+Windows では以下の `bash bin/m3pod` を `.\bin\m3pod.cmd` に置き換えます。`restore` は現在の `/workspace` を空にしてから展開するため、必要な変更は先に保存してください。
+
 ```bash
-# タスクごとの独立ワーカーを作成（必要なら --repo で clone）
-m3pod create frontend --repo https://github.com/org/app.git --branch feat/ui
-
-# コンテナ内で bash またはエージェントを起動
-m3pod shell frontend
-m3pod exec frontend -- bash -lc "ls -la /workspace"
+bash bin/m3pod display stop demo
+bash bin/m3pod exec demo -- touch /workspace/example.txt
+bash bin/m3pod checkpoint demo --name before
+bash bin/m3pod exec demo -- rm /workspace/example.txt
+bash bin/m3pod restore demo before
+bash bin/m3pod reset demo
+bash bin/m3pod exec demo -- ls /workspace/example.txt
+bash bin/m3pod destroy demo
 ```
 
-### 3. オンデマンド仮想画面（ブラウザ / UI 確認）
-```bash
-# 必要なときだけ仮想画面（Xvfb + Openbox + x11vnc + noVNC）を起動
-m3pod display start frontend
+`ls` で復元したファイルが見えれば、OS 層を作り直しても作業ファイルが残ることを確認できます。`destroy` は既定で作業ボリュームを残します。削除も必要な場合は、最後の行で `destroy demo --purge-volume` を使ってください。
 
-# 表示された http://127.0.0.1:<port>/vnc.html を開く
-# （Tailnet 経由で見る場合は出力される tailscale serve コマンドを実行）
+## セキュリティ境界
 
-# 画面を止める
-m3pod display stop frontend
-```
+- Rootless Podman を推奨します。`doctor` は実行状態を表示します。標準イメージでは非 root の `agent` として動作し、起動時に `no-new-privileges` を指定します。
+- ホストのホーム、SSH 鍵、Podman ソケットは既定でマウントしません。外向きの通信は遮断していません。ワーカーへ渡した秘密情報や `/workspace` 内のファイルは、実行するコードから読み取れます。
+- noVNC の公開先は `127.0.0.1` です。VNC パスワードは任意です。共有ホストでは同じマシンの利用者からの接続にも注意してください。
+- チェックポイントは未コミットのファイルを含む `.tar.gz` です。保存先のアクセス権を制限し、信頼できるアーカイブだけを復元してください。
+- コンテナは Linux カーネルを共有します。未知の悪性コードの解析には、使い捨て VM など別の隔離環境を使ってください。
 
-### 4. チェックポイント・即リセット・ロールバック
-```bash
-# 未コミット変更を含めて作業ボリュームを保存
-m3pod checkpoint frontend --name before-refactor
+## コマンド一覧
 
-# OS 層だけ作り直し（/workspace の作業ファイルは保持）
-m3pod reset frontend
+`bash bin/m3pod` または `.\bin\m3pod.cmd` に続けて指定します。各コマンドのオプションは `--help` で確認できます。
 
-# 保存したチェックポイントへ復元
-m3pod restore frontend before-refactor
+| 引数 | 動作 |
+|---|---|
+| `--version` | CLI のバージョンを表示 |
+| `doctor` | Podman の接続状態、アーキテクチャ、Rootless 設定を確認 |
+| `build` | ワーカーイメージをローカルでビルド |
+| `create NAME [--repo URL] [--branch BRANCH]` | ワーカーを作成。URL 指定時は `/workspace/repo` にクローン |
+| `ls` | ワーカーを一覧表示 |
+| `exec NAME -- COMMAND ...` | ワーカー内でコマンドを実行 |
+| `shell NAME` | 対話型 Bash を開く |
+| `display start NAME` / `display status NAME` / `display stop NAME` | 仮想画面を起動、確認、停止 |
+| `checkpoint NAME [--name LABEL]` | `/workspace` をホストに保存 |
+| `checkpoints NAME` | 保存済みチェックポイントを一覧表示 |
+| `restore NAME LABEL` | `/workspace` を保存時点の内容で置換 |
+| `reset NAME` | 作業ボリュームを保持してコンテナを再作成 |
+| `logs NAME [-f]` | コンテナログを表示。`-f` で追跡 |
+| `destroy NAME [--purge-volume]` | コンテナを削除。指定時は作業ボリュームも削除 |
 
-# ワーカーを破棄（デフォルトでチェックポイントは残る）
-m3pod destroy frontend
-```
+## ドキュメント
 
----
+- [設計と隔離の仕組み](docs/DESIGN.md) · [ロードマップ](docs/ROADMAP.md) · [リリース計画](docs/RELEASE_PLAN.md)
+- [v0.1.0 リリースノート](docs/RELEASE_NOTES_v0.1.0.md) · [変更履歴](CHANGELOG.md)
+- [セキュリティ報告](SECURITY.md) · [開発への参加](CONTRIBUTING.md) · [MIT ライセンス](LICENSE)
 
-## ディレクトリ構成
-
-```text
-m3pod/
-├── Containerfile          # Ubuntu + bash + 開発ツール + Xvfb/Openbox/x11vnc/noVNC
-├── m3pod.py               # CLI 本体（Python 3 標準ライブラリのみ）
-├── bin/
-│   ├── m3pod              # Linux / WSL2 / macOS ラッパー
-│   └── m3pod.cmd          # Windows ラッパー
-├── worker/
-│   ├── entrypoint.sh      # コンテナ常駐エントリ
-│   ├── display-start.sh   # オンデマンド仮想画面起動
-│   └── display-stop.sh    # オンデマンド仮想画面停止
-├── docs/
-│   └── DESIGN.md          # 詳細設計書（セキュリティ境界・M3 Code 連携計画）
-└── tests/
-    └── test_m3pod_cli.py  # Podman 不要の単体テスト
-```
-
-## テスト実行（Podman 不要）
-```bash
-python -m unittest discover -s tests -v
-```
+Podman を使わずに単体テストを実行するには、リポジトリ直下で `python3 -m unittest discover -s tests -v` を実行します。

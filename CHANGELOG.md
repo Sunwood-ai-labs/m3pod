@@ -1,0 +1,14 @@
+# Changelog
+
+主な変更を [Keep a Changelog](https://keepachangelog.com/ja/1.1.0/) の形式で記録します。
+
+## [0.1.0] - 2026-12-26
+
+### Added
+
+- CLI の MVP で Podman ワーカーの作成、一覧表示、コマンド実行、破棄に対応。
+- ワーカーの実行環境を構築する [Containerfile](Containerfile) を追加。
+- Xvfb、x11vnc、noVNC を組み合わせ、ワーカーごとに必要なときだけ仮想画面を起動・停止できるようにした。
+- `checkpoint` と `restore` で作業データを保存・復元し、`reset` で `/workspace` を維持したまま OS 環境を再作成できるようにした。
+- G ドライブにデータを置く専用 WSL2 環境に対応。Windows の `m3pod.cmd` は Windows 側に Podman が見つからない場合、利用可能な専用 WSL2 環境へ自動で処理を振り分ける。
+- Ubuntu と Windows の単体テストを CI に追加。[設計書](docs/DESIGN.md)、[ロードマップ](docs/ROADMAP.md)、[リリース計画](docs/RELEASE_PLAN.md) を整備。

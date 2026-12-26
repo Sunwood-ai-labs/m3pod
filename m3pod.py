@@ -16,6 +16,7 @@ import sys
 from pathlib import Path
 from typing import Any
 
+VERSION = "0.1.0"
 DEFAULT_IMAGE = "m3pod-worker:latest"
 CONTAINER_PREFIX = "m3pod-worker-"
 VOLUME_PREFIX = "m3pod-ws-"
@@ -475,6 +476,7 @@ def build_parser() -> argparse.ArgumentParser:
         prog="m3pod",
         description="Disposable per-thread Podman worker CLI for AI coding agents.",
     )
+    parser.add_argument("--version", "-V", action="version", version=f"%(prog)s {VERSION}")
     sub = parser.add_subparsers(dest="subcommand", required=True)
 
     p_doc = sub.add_parser("doctor", help="Check Podman engine and host readiness")

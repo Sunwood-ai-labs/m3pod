@@ -1,4 +1,6 @@
 import os
+import subprocess
+import sys
 import tempfile
 import unittest
 from pathlib import Path
@@ -8,6 +10,36 @@ import m3pod
 
 
 class TestM3PodCLI(unittest.TestCase):
+    def test_version(self):
+        for flag in ("--version", "-V"):
+            with self.subTest(flag=flag):
+                result = subprocess.run(
+                    [sys.executable, m3pod.__file__, flag],
+                    capture_output=True, text=True, timeout=10,
+                )
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertEqual(result.stdout, "m3pod 0.1.0\n")
+                self.assertEqual(result.stderr, "")
+
+    def test_display_stop_viewer_only(self):
+        args = m3pod.build_parser().parse_args(["display", "stop", "demo", "--viewer-only"])
+        self.assertIs(args.func, m3pod.cmd_display)
+        self.assertEqual((args.action, args.name), ("stop", "demo"))
+        self.assertTrue(args.viewer_only)
+
+    def test_destroy_purge_volume_is_opt_in(self):
+        parser = m3pod.build_parser()
+        self.assertFalse(parser.parse_args(["destroy", "demo"]).purge_volume)
+        args = parser.parse_args(["destroy", "demo", "--purge-volume"])
+        self.assertIs(args.func, m3pod.cmd_destroy)
+        self.assertEqual(args.name, "demo")
+        self.assertTrue(args.purge_volume)
+
+    def test_build_platform(self):
+        args = m3pod.build_parser().parse_args(["build", "--platform", "linux/arm64"])
+        self.assertIs(args.func, m3pod.cmd_build)
+        self.assertEqual(args.platform, "linux/arm64")
+
     def test_validate_worker_name(self):
         self.assertEqual(m3pod.validate_worker_name("frontend"), "frontend")
         self.assertEqual(m3pod.validate_worker_name("task-01_ui"), "task-01_ui")

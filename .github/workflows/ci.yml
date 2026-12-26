@@ -19,3 +19,12 @@ jobs:
           python-version: "3.12"
       - name: Run m3pod CLI unit tests
         run: python -m unittest discover -s tests -v
+      - name: Check shell syntax and CLI entry points
+        if: runner.os == 'Linux'
+        shell: bash
+        run: |
+          for script in worker/*.sh bin/m3pod tests/e2e_verify.sh; do
+            bash -n "$script"
+          done
+          python m3pod.py --version
+          python m3pod.py --help
