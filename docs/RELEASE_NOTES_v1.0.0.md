@@ -26,7 +26,7 @@ podman pull ghcr.io/sunwood-ai-labs/m3pod-worker:v1.0.0
 
 ## Verification results
 
-All 39 Python unit tests passed locally on Windows. The suite covers the CLI, screen router, Git Broker, and M3 Code integration. This run did not verify live GHCR pulls or systemd service startup.
+All 39 Python unit tests passed locally on Windows. The suite covers the CLI, screen router, Git Broker, and M3 Code integration. The release workflow published the image, and its GHCR manifest lists `linux/amd64` and `linux/arm64` without authentication. Running the published image and starting the systemd services were not verified.
 
 To reproduce the unit test run from the repository root, run `python3 -m unittest discover -s tests -v`.
 
