@@ -26,6 +26,8 @@ m3pod は、t3os の専用 Linux 環境とスレッド別の仮想画面とい�
 
 Git、Python 3.10 以上、Podman を用意してください。CLI は Python 標準ライブラリだけで動きます。初回ビルドにはインターネット接続が必要です。
 
+ブラウザテストや AI エージェントを使う場合は、以下のビルド手順で `bash bin/m3pod build --playwright --agents --cjk-fonts` を実行します。Windows では `.\bin\m3pod.cmd build` に同じオプションを付けます。Playwright、Claude Code と Codex CLI、日中韓フォントのうち、必要なものだけを選べます。
+
 ### Linux / WSL2
 
 Linux または WSL2 の Bash で実行します。`doctor` の出力で `rootless=True` を確認してからビルドしてください。
@@ -36,6 +38,8 @@ cd m3pod
 bash bin/m3pod doctor
 bash bin/m3pod build
 bash bin/m3pod create demo
+bash bin/m3pod stats
+bash bin/m3pod info demo
 bash bin/m3pod exec demo -- id
 bash bin/m3pod display start demo
 ```
@@ -56,6 +60,8 @@ $env:M3POD_WSL_HOME = "/tmp/m3pod-demo"
 .\bin\m3pod.cmd doctor
 .\bin\m3pod.cmd build
 .\bin\m3pod.cmd create demo
+.\bin\m3pod.cmd stats
+.\bin\m3pod.cmd info demo
 .\bin\m3pod.cmd display start demo
 ```
 
@@ -78,6 +84,10 @@ bash bin/m3pod destroy demo
 
 `ls` で復元したファイルが見えれば、OS 層を作り直しても作業ファイルが残ることを確認できます。`destroy` は既定で作業ボリュームを残します。削除も必要な場合は、最後の行で `destroy demo --purge-volume` を使ってください。
 
+### ワーカーを整理する
+
+作業後に `bash bin/m3pod prune` を実行すると、停止中の m3pod ワーカーと、Podman の dangling イメージ（タグがなく、コンテナから参照されていないイメージ）を削除し、ディスク使用量を表示します。**確認なしで削除され、イメージは m3pod 以外のものも対象です。** 先に `bash bin/m3pod ls` と `podman images --filter dangling=true` で対象を確認してください。
+
 ## セキュリティ境界
 
 - Rootless Podman を推奨します。`doctor` は実行状態を表示します。標準イメージでは非 root の `agent` として動作し、起動時に `no-new-privileges` を指定します。
@@ -94,9 +104,12 @@ bash bin/m3pod destroy demo
 |---|---|
 | `--version` | CLI のバージョンを表示 |
 | `doctor` | Podman の接続状態、アーキテクチャ、Rootless 設定を確認 |
-| `build` | ワーカーイメージをローカルでビルド |
+| `build [--playwright] [--agents] [--cjk-fonts]` | ワーカーイメージをビルド。Playwright、Claude Code と Codex CLI、日中韓フォントを個別に追加可能 |
 | `create NAME [--repo URL] [--branch BRANCH]` | ワーカーを作成。URL 指定時は `/workspace/repo` にクローン |
 | `ls` | ワーカーを一覧表示 |
+| `stats` | 稼働中のワーカーの CPU・メモリ使用量やプロセス数を表示 |
+| `info NAME` | 指定したワーカーの詳細を表示 |
+| `prune` | 停止中の管理対象コンテナと Podman 全体の dangling イメージを確認なしで削除 |
 | `exec NAME -- COMMAND ...` | ワーカー内でコマンドを実行 |
 | `shell NAME` | 対話型 Bash を開く |
 | `display start NAME` / `display status NAME` / `display stop NAME` | 仮想画面を起動、確認、停止 |
@@ -106,6 +119,20 @@ bash bin/m3pod destroy demo
 | `reset NAME` | 作業ボリュームを保持してコンテナを再作成 |
 | `logs NAME [-f]` | コンテナログを表示。`-f` で追跡 |
 | `destroy NAME [--purge-volume]` | コンテナを削除。指定時は作業ボリュームも削除 |
+
+## リポジトリ構成
+
+```text
+m3pod/
+├── bin/                       CLI の起動スクリプト
+├── m3pod.py                   CLI 本体
+├── Containerfile              ワーカーイメージの定義
+├── worker/                    ワーカー内で使うスクリプト
+├── docs/assets/               リリースヘッダーの SVG と PNG
+└── scripts/render_header.ps1  SVG から PNG を再生成
+```
+
+Windows の PowerShell で `.\scripts\render_header.ps1` を実行すると、Edge または Chrome で `docs/assets/release-v0.1.0-header.svg` を同名の PNG（3200×1280）に書き出します。別のファイルを使う場合は `-InputSvg` と `-OutputPng` で指定できます。
 
 ## ドキュメント
 

@@ -10,6 +10,59 @@ import m3pod
 
 
 class TestM3PodCLI(unittest.TestCase):
+    def test_build_features(self):
+        parser = m3pod.build_parser()
+        for flag, key in [("--playwright", "INSTALL_PLAYWRIGHT"),
+                          ("--agents", "INSTALL_AGENTS"), ("--cjk-fonts", "ENABLE_CJK_FONTS")]:
+            cmd = m3pod.build_image_command(parser.parse_args(["build", flag]))
+            self.assertEqual(cmd[-3:-1], ["--build-arg", key + "=1"])
+            self.assertEqual(cmd.count("--build-arg"), 2)
+        self.assertEqual(m3pod.build_image_command(parser.parse_args(["build"])).count("--build-arg"), 1)
+
+    @mock.patch("m3pod.run_cmd")
+    def test_stats(self, run):
+        run.side_effect = [subprocess.CompletedProcess([], 0, b"one\ntwo\n"),
+                           subprocess.CompletedProcess([], 0)]
+        self.assertEqual(m3pod.main(["stats"]), 0)
+        self.assertEqual(run.call_args_list, [
+            mock.call([m3pod.podman_bin(), "ps", "--filter", "label=m3pod.managed=true",
+                       "--format", "{{.Names}}"], capture=True, check=False),
+            mock.call([m3pod.podman_bin(), "stats", "--no-stream", "one", "two"], check=False)])
+
+    @mock.patch("m3pod.run_cmd")
+    def test_stats_empty(self, run):
+        run.return_value = subprocess.CompletedProcess([], 0, b"")
+        with mock.patch("builtins.print") as output:
+            self.assertEqual(m3pod.main(["stats"]), 0)
+            output.assert_called_once_with("No running m3pod workers.")
+        run.assert_called_once()
+
+    @mock.patch("m3pod.run_cmd")
+    def test_info(self, run):
+        run.side_effect = [
+            subprocess.CompletedProcess([], 0, b'[{"State":{"Status":"running"},"ImageName":"test-img","Mounts":[{"Destination":"/workspace","Name":"vol1"}]}]'),
+            subprocess.CompletedProcess([], 0, b"127.0.0.1:41234")]
+        with tempfile.TemporaryDirectory() as tmp, mock.patch(
+                "m3pod.checkpoints_dir", return_value=Path(tmp)), mock.patch("builtins.print") as output:
+            (Path(tmp) / "saved.tar.gz").touch()
+            (Path(tmp) / "ignored.txt").touch()
+            self.assertEqual(m3pod.main(["info", "demo"]), 0)
+            for value in ["running", "test-img", "vol1", "41234", "Checkpoints: 1"]:
+                self.assertIn(value, str(output.call_args_list))
+        self.assertEqual(run.call_args_list[0].args[0],
+                         [m3pod.podman_bin(), "container", "inspect", "m3pod-worker-demo"])
+        self.assertEqual(run.call_args.args[0], [m3pod.podman_bin(), "port", "m3pod-worker-demo", "6080/tcp"])
+
+    @mock.patch("m3pod.run_cmd")
+    def test_prune(self, run):
+        run.return_value = subprocess.CompletedProcess([], 0)
+        self.assertEqual(m3pod.main(["prune"]), 0)
+        podman = m3pod.podman_bin()
+        self.assertEqual(run.call_args_list, [
+            mock.call([podman, "container", "prune", "--force", "--filter", "label=m3pod.managed=true"], check=False),
+            mock.call([podman, "image", "prune", "--force"], check=False),
+            mock.call([podman, "system", "df"], check=False)])
+
     def test_version(self):
         for flag in ("--version", "-V"):
             with self.subTest(flag=flag):

@@ -61,8 +61,31 @@ COPY worker/display-start.sh /opt/m3pod/display-start.sh
 COPY worker/display-stop.sh /opt/m3pod/display-stop.sh
 RUN chmod +x /opt/m3pod/*.sh
 
+# Optional tooling stays outside the cached base layers.
+ARG ENABLE_CJK_FONTS=0
+RUN if [ "$ENABLE_CJK_FONTS" = "1" ]; then \
+        apt-get update && apt-get install -y --no-install-recommends fonts-noto-cjk \
+        && apt-get clean && rm -rf /var/lib/apt/lists/*; \
+    fi
+
+ARG INSTALL_AGENTS=0
+RUN if [ "$INSTALL_AGENTS" = "1" ]; then \
+        npm install -g @anthropic-ai/claude-code @openai/codex \
+        && npm cache clean --force; \
+    fi
+
+ARG INSTALL_PLAYWRIGHT=0
+RUN if [ "$INSTALL_PLAYWRIGHT" = "1" ]; then \
+        npm install -g playwright && playwright install-deps chromium \
+        && apt-get clean && rm -rf /var/lib/apt/lists/* \
+        && npm cache clean --force; \
+    fi
+
 USER ${AGENT_USER}
 WORKDIR /workspace
+
+# Keep Chromium in the runtime user's browser cache.
+RUN if [ "$INSTALL_PLAYWRIGHT" = "1" ]; then playwright install chromium; fi
 
 # Install uv for fast Python workflows
 RUN curl -LsSf https://astral.sh/uv/install.sh | sh

@@ -221,13 +221,52 @@ def cmd_doctor(_args: argparse.Namespace) -> int:
     return 0
 
 
-def cmd_build(args: argparse.Namespace) -> int:
+def cmd_stats(_args: argparse.Namespace) -> int:
+    podman = podman_bin()
+    result = run_cmd([podman, "ps", "--filter", f"label={LABEL_MANAGED}",
+                      "--format", "{{.Names}}"], capture=True, check=False)
+    if result.returncode:
+        print(result.stderr.decode(errors="replace").strip(), file=sys.stderr)
+        return result.returncode
+    names = result.stdout.decode().split()
+    if not names:
+        print("No running m3pod workers.")
+        return 0
+    return run_cmd([podman, "stats", "--no-stream", *names], check=False).returncode
+
+
+def cmd_info(args: argparse.Namespace) -> int:
+    name = validate_worker_name(args.name)
+    result = run_cmd([podman_bin(), "container", "inspect", container_name(name)],
+                     capture=True, check=False)
+    if result.returncode:
+        print(result.stderr.decode(errors="replace").strip(), file=sys.stderr)
+        return result.returncode
+    worker = json.loads(result.stdout)[0]
+    volume = next((mount.get("Name") or mount.get("Source")
+                   for mount in worker.get("Mounts", []) if mount["Destination"] == "/workspace"), None)
+    count = sum(path.is_file() for path in checkpoints_dir(name).glob("*.tar.gz"))
+    print(f"Worker: {name}")
+    print(f"Status: {worker['State']['Status']}")
+    print(f"Image: {worker.get('ImageName') or worker.get('Image', '-')}")
+    print(f"Workspace volume: {volume or '-'}")
+    print(f"noVNC port: {get_novnc_host_port(name) or '-'}")
+    print(f"Checkpoints: {count}")
+    return 0
+
+
+def cmd_prune(_args: argparse.Namespace) -> int:
+    podman = podman_bin()
+    containers = run_cmd([podman, "container", "prune", "--force", "--filter",
+                          f"label={LABEL_MANAGED}"], check=False)
+    images = run_cmd([podman, "image", "prune", "--force"], check=False)
+    usage = run_cmd([podman, "system", "df"], check=False)
+    return containers.returncode or images.returncode or usage.returncode
+
+
+def build_image_command(args: argparse.Namespace) -> list[str]:
     root = repo_root()
     cfile = root / "Containerfile"
-    if not cfile.exists():
-        print(f"Containerfile not found at {cfile}", file=sys.stderr)
-        return 1
-
     cmd = [
         podman_bin(),
         "build",
@@ -240,8 +279,25 @@ def cmd_build(args: argparse.Namespace) -> int:
     ]
     if args.platform:
         cmd.extend(["--platform", args.platform])
+    for enabled, key in (
+        (args.playwright, "INSTALL_PLAYWRIGHT"),
+        (args.agents, "INSTALL_AGENTS"),
+        (args.cjk_fonts, "ENABLE_CJK_FONTS"),
+    ):
+        if enabled:
+            cmd.extend(["--build-arg", f"{key}=1"])
     cmd.append(str(root))
+    return cmd
 
+
+def cmd_build(args: argparse.Namespace) -> int:
+    root = repo_root()
+    cfile = root / "Containerfile"
+    if not cfile.exists():
+        print(f"Containerfile not found at {cfile}", file=sys.stderr)
+        return 1
+
+    cmd = build_image_command(args)
     print("Running:", " ".join(cmd))
     res = run_cmd(cmd, check=False)
     return res.returncode
@@ -486,7 +542,16 @@ def build_parser() -> argparse.ArgumentParser:
     p_build.add_argument("--tag", default=DEFAULT_IMAGE, help=f"Image tag (default: {DEFAULT_IMAGE})")
     p_build.add_argument("--base-image", default="ubuntu:24.04", help="Base Ubuntu image (default: ubuntu:24.04)")
     p_build.add_argument("--platform", default=None, help="Target platform, e.g. linux/amd64 or linux/arm64")
+    p_build.add_argument("--playwright", action="store_true", help="Install Playwright")
+    p_build.add_argument("--agents", action="store_true", help="Install coding agents")
+    p_build.add_argument("--cjk-fonts", action="store_true", help="Enable CJK fonts")
     p_build.set_defaults(func=cmd_build)
+
+    sub.add_parser("stats", help="Show running workers' CPU, memory and PIDs").set_defaults(func=cmd_stats)
+    p_info = sub.add_parser("info", help="Show worker details and checkpoint count")
+    p_info.add_argument("name")
+    p_info.set_defaults(func=cmd_info)
+    sub.add_parser("prune", help="Remove stopped managed containers and all dangling images").set_defaults(func=cmd_prune)
 
     p_create = sub.add_parser("create", help="Create a new isolated worker container")
     p_create.add_argument("name", help="Worker name (a-z, 0-9, '-', '_')")
