@@ -16,4 +16,5 @@ if [ "${M3POD_AUTO_DISPLAY:-0}" = "1" ]; then
     /opt/m3pod/display-start.sh
 fi
 
-exec sleep infinity
+sleep infinity &
+wait $!
