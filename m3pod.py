@@ -16,7 +16,7 @@ import sys
 from pathlib import Path
 from typing import Any
 
-VERSION = "0.4.0"
+VERSION = "0.5.0"
 DEFAULT_IMAGE = "m3pod-worker:latest"
 CONTAINER_PREFIX = "m3pod-worker-"
 VOLUME_PREFIX = "m3pod-ws-"
@@ -100,6 +100,7 @@ def build_create_command(
     auto_display: bool = False,
     vnc_password: str | None = None,
     env_vars: list[str] | None = None,
+    preview_ports: list[int] | None = None,
 ) -> list[str]:
     """Build a rootless, isolated `podman run` command for a worker."""
     validate_worker_name(worker_name)
@@ -142,6 +143,11 @@ def build_create_command(
         f"M3POD_AUTO_DISPLAY={'1' if auto_display else '0'}",
     ]
 
+    for port in preview_ports or []:
+        if type(port) is not int or not 1 <= port <= 65535:
+            raise ValueError("Preview port must be an integer between 1 and 65535")
+        cmd.extend(["-p", f"127.0.0.1::{port}"])
+
     if vnc_password:
         cmd.extend(["-e", f"M3POD_VNC_PASSWORD={vnc_password}"])
 
@@ -153,8 +159,12 @@ def build_create_command(
 
 
 def get_novnc_host_port(worker_name: str) -> str | None:
+    return get_host_port(worker_name, 6080)
+
+
+def get_host_port(worker_name: str, container_port: int) -> str | None:
     cname = container_name(worker_name)
-    res = run_cmd([podman_bin(), "port", cname, "6080/tcp"], capture=True, check=False)
+    res = run_cmd([podman_bin(), "port", cname, f"{container_port}/tcp"], capture=True, check=False)
     if res.returncode != 0:
         return None
     out = res.stdout.decode("utf-8", errors="replace").strip()
@@ -306,7 +316,6 @@ def cmd_build(args: argparse.Namespace) -> int:
 def cmd_create(args: argparse.Namespace) -> int:
     name = validate_worker_name(args.name)
     vname = volume_name(name)
-    run_cmd([podman_bin(), "volume", "create", vname], capture=True, check=False)
 
     cmd = build_create_command(
         name,
@@ -320,7 +329,9 @@ def cmd_create(args: argparse.Namespace) -> int:
         auto_display=args.display,
         vnc_password=args.vnc_password,
         env_vars=args.env,
+        preview_ports=args.preview_port,
     )
+    run_cmd([podman_bin(), "volume", "create", vname], capture=True, check=False)
     res = run_cmd(cmd, check=False)
     if res.returncode != 0:
         return res.returncode
@@ -340,6 +351,10 @@ def cmd_create(args: argparse.Namespace) -> int:
     print(f"Created worker '{name}' (container: {container_name(name)}, volume: {vname})")
     if host_port:
         print(f"  noVNC local endpoint (after `m3pod display start {name}`): http://127.0.0.1:{host_port}/vnc.html")
+    for port in args.preview_port:
+        mapped = get_host_port(name, port)
+        if mapped:
+            print(f"  Preview ({port}/tcp): http://127.0.0.1:{mapped}")
     return 0
 
 
@@ -576,6 +591,46 @@ def cmd_router(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_thread(args: argparse.Namespace) -> int:
+    import thread_bridge
+
+    if args.action == "exec":
+        if not args.command:
+            raise ValueError("Expected a command after --")
+        code, stdout, stderr = thread_bridge.exec_in_thread(args.thread_id, args.command)
+        sys.stdout.write(stdout)
+        sys.stderr.write(stderr)
+        return code
+    if args.action == "attach":
+        result = thread_bridge.attach_thread(
+            args.thread_id, image=args.image, repo=args.repo, branch=args.branch,
+            preview_ports=args.preview_port, display=args.display,
+        )
+    elif args.action == "ls":
+        result = thread_bridge.list_threads()
+    else:
+        result = thread_bridge.detach_thread(args.thread_id, purge_volume=args.purge_volume)
+
+    if args.json:
+        print(json.dumps(result, ensure_ascii=False))
+    else:
+        for row in result if isinstance(result, list) else [result]:
+            print("  ".join(f"{key}={value}" for key, value in row.items()))
+    return 0
+
+
+def cmd_mcp(_args: argparse.Namespace) -> int:
+    import mcp_server
+
+    mcp_server.serve_stdio()
+    return 0
+
+
+def add_preview_port(parser: argparse.ArgumentParser) -> None:
+    parser.add_argument("--preview-port", type=int, action="append", default=[],
+                        help="Publish a container TCP port on loopback (repeatable)")
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="m3pod",
@@ -583,6 +638,27 @@ def build_parser() -> argparse.ArgumentParser:
     )
     parser.add_argument("--version", "-V", action="version", version=f"%(prog)s {VERSION}")
     sub = parser.add_subparsers(dest="subcommand", required=True)
+
+    sub.add_parser("mcp", help="Serve MCP over stdio").set_defaults(func=cmd_mcp)
+    thread = sub.add_parser("thread", help="Manage per-thread workers")
+    thread.set_defaults(func=cmd_thread, json=False)
+    actions = thread.add_subparsers(dest="action", required=True)
+    attach = actions.add_parser("attach", help="Create or reuse a thread worker")
+    attach.add_argument("thread_id")
+    attach.add_argument("--image", default=DEFAULT_IMAGE)
+    attach.add_argument("--repo")
+    attach.add_argument("--branch")
+    add_preview_port(attach)
+    attach.add_argument("--display", action="store_true")
+    attach.add_argument("--json", action="store_true")
+    execute = actions.add_parser("exec", help="Run a command in the thread worker")
+    execute.add_argument("thread_id")
+    execute.add_argument("command", nargs=argparse.REMAINDER)
+    listing = actions.add_parser("ls", help="List attached threads")
+    listing.add_argument("--json", action="store_true")
+    detach = actions.add_parser("detach", help="Remove a thread worker")
+    detach.add_argument("thread_id")
+    detach.add_argument("--purge-volume", action="store_true")
 
     p_router = sub.add_parser("router", help="Start the m3pod router")
     p_router.add_argument("--port", type=int, default=18443, help="Listen port (default: 18443)")
@@ -622,6 +698,7 @@ def build_parser() -> argparse.ArgumentParser:
     p_create.add_argument("--display", action="store_true", help="Start virtual display automatically")
     p_create.add_argument("--vnc-password", default=None, help="Optional VNC password")
     p_create.add_argument("-e", "--env", action="append", default=[], help="Extra KEY=VALUE env var")
+    add_preview_port(p_create)
     p_create.set_defaults(func=cmd_create)
 
     p_ls = sub.add_parser("ls", help="List m3pod workers")

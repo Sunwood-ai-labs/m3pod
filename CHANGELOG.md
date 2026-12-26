@@ -4,6 +4,14 @@
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-26
+
+### Added
+
+- M3 Code のスレッド ID でワーカーを操作する `m3pod thread attach / exec / detach`。
+- `thread attach --preview-port` によるホストのループバックアドレスへのポート転送。
+- stdio MCP サーバー `m3pod mcp` と [M3 Code / Codex 用スキル](skills/m3pod/SKILL.md)。
+
 ## [0.4.0] - 2026-12-26
 
 ### Added

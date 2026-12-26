@@ -1,4 +1,5 @@
 import io
+import json
 import os
 import subprocess
 import sys
@@ -11,6 +12,64 @@ import m3pod
 
 
 class TestM3PodCLI(unittest.TestCase):
+    def test_preview_ports(self):
+        cmd = m3pod.build_create_command("demo", preview_ports=[1, 65535])
+        self.assertEqual([cmd[i + 1] for i, arg in enumerate(cmd) if arg == "-p"],
+                         ["127.0.0.1::6080", "127.0.0.1::1", "127.0.0.1::65535"])
+        for port in (0, 65536, True, 1.5, "80"):
+            with self.subTest(port=port), self.assertRaises(ValueError):
+                m3pod.build_create_command("demo", preview_ports=[port])
+
+    @mock.patch("m3pod.run_cmd")
+    def test_create_preview_urls(self, run):
+        run.side_effect = [subprocess.CompletedProcess([], 0, f"127.0.0.1:{port}".encode())
+                           for port in (0, 0, 41000, 41001, 41002)]
+        with mock.patch("sys.stdout", new_callable=io.StringIO) as out:
+            self.assertEqual(m3pod.main(["create", "demo", "--preview-port", "80",
+                                         "--preview-port", "3000"]), 0)
+        self.assertEqual([c.args[0][-1] for c in run.call_args_list[2:]],
+                         ["6080/tcp", "80/tcp", "3000/tcp"])
+        for port in (41001, 41002):
+            self.assertIn(f"http://127.0.0.1:{port}", out.getvalue())
+
+    def test_thread_lifecycle(self):
+        bridge = mock.Mock()
+        row = {"thread_id": "t", "worker": "demo", "status": "created"}
+        bridge.attach_thread.return_value = row
+        bridge.list_threads.return_value = [row]
+        bridge.detach_thread.return_value = dict(row, status="detached")
+        with mock.patch.dict(sys.modules, thread_bridge=bridge):
+            with mock.patch("sys.stdout", new_callable=io.StringIO) as out:
+                self.assertEqual(m3pod.main(["thread", "attach", "t", "--image", "img",
+                    "--repo", "url", "--branch", "dev", "--preview-port", "80",
+                    "--display", "--json"]), 0)
+                self.assertEqual(json.loads(out.getvalue()), row)
+            bridge.attach_thread.assert_called_once_with("t", image="img", repo="url",
+                branch="dev", preview_ports=[80], display=True)
+            with mock.patch("sys.stdout", new_callable=io.StringIO) as out:
+                self.assertEqual(m3pod.main(["thread", "ls", "--json"]), 0)
+                self.assertEqual(json.loads(out.getvalue()), [row])
+            with mock.patch("sys.stdout", new_callable=io.StringIO) as out:
+                self.assertEqual(m3pod.main(["thread", "detach", "t", "--purge-volume"]), 0)
+                self.assertIn("detached", out.getvalue())
+            bridge.detach_thread.assert_called_once_with("t", purge_volume=True)
+
+    def test_thread_exec(self):
+        bridge = mock.Mock()
+        bridge.exec_in_thread.return_value = (7, "out", "err")
+        with mock.patch.dict(sys.modules, thread_bridge=bridge), mock.patch(
+            "sys.stdout", new_callable=io.StringIO
+        ) as out, mock.patch("sys.stderr", new_callable=io.StringIO) as err:
+            self.assertEqual(m3pod.main(["thread", "exec", "t", "--", "ls", "-l"]), 7)
+        bridge.exec_in_thread.assert_called_once_with("t", ["ls", "-l"])
+        self.assertEqual((out.getvalue(), err.getvalue()), ("out", "err"))
+
+    def test_mcp(self):
+        server = mock.Mock()
+        with mock.patch.dict(sys.modules, mcp_server=server):
+            self.assertEqual(m3pod.main(["mcp"]), 0)
+        server.serve_stdio.assert_called_once_with()
+
     def test_git_push_dry_run(self):
         broker = mock.Mock()
         remote = "https://example.org/a.git"
