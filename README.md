@@ -1,4 +1,4 @@
-![m3pod v0.1.0 Header](docs/assets/release-v0.1.0-header.png)
+![m3pod v0.2.0 Header](docs/assets/release-v0.2.0-header.png)
 
 # m3pod
 
@@ -137,7 +137,7 @@ Windows の PowerShell で `.\scripts\render_header.ps1` を実行すると、Ed
 ## ドキュメント
 
 - [設計と隔離の仕組み](docs/DESIGN.md) · [ロードマップ](docs/ROADMAP.md) · [リリース計画](docs/RELEASE_PLAN.md)
-- [v0.1.0 リリースノート](docs/RELEASE_NOTES_v0.1.0.md) · [変更履歴](CHANGELOG.md)
+- [v0.2.0 リリースノート](docs/RELEASE_NOTES_v0.2.0.md) · [v0.1.0 リリースノート](docs/RELEASE_NOTES_v0.1.0.md) · [変更履歴](CHANGELOG.md)
 - [セキュリティ報告](SECURITY.md) · [開発への参加](CONTRIBUTING.md) · [MIT ライセンス](LICENSE)
 
 Podman を使わずに単体テストを実行するには、リポジトリ直下で `python3 -m unittest discover -s tests -v` を実行します。

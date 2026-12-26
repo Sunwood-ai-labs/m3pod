@@ -71,7 +71,7 @@ class TestM3PodCLI(unittest.TestCase):
                     capture_output=True, text=True, timeout=10,
                 )
                 self.assertEqual(result.returncode, 0, result.stderr)
-                self.assertEqual(result.stdout, "m3pod 0.1.0\n")
+                self.assertEqual(result.stdout, f"m3pod {m3pod.VERSION}\n")
                 self.assertEqual(result.stderr, "")
 
     def test_display_stop_viewer_only(self):

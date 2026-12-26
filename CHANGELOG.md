@@ -4,11 +4,18 @@
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-26
+
 ### Added
 
 - ワーカーのリソース使用量を表示する `stats`、個別の詳細を表示する `info NAME`、停止中の管理対象コンテナと Podman 全体の dangling イメージを削除する `prune` を追加。
-- `m3pod build` に `--playwright`、`--agents`、`--cjk-fonts` を追加。`Containerfile` で Playwright、エージェント用 CLI、日中韓フォントを選んで組み込めるようにした。
-- [SVG 形式のリリースヘッダー](docs/assets/release-v0.1.0-header.svg) と、2 倍解像度の PNG を再生成する [PowerShell スクリプト](scripts/render_header.ps1) を追加。
+- `m3pod build` に `--playwright`、`--agents`、`--cjk-fonts` を追加。`Containerfile` で Playwright、エージェント用 CLI（Claude Code / Codex）、日中韓フォントを選んで組み込めるようにした。
+- フル構成イメージの実機 E2E 検証スクリプト（[tests/e2e_full_verify.sh](tests/e2e_full_verify.sh)）を追加し、非 root `mode=sandbox` での Playwright Chromium 描画・スクショ撮影と `claude` / `codex` 起動を確認。
+- [SVG 形式のリリースヘッダー](docs/assets/release-v0.2.0-header.svg) と、2 倍解像度の PNG を再生成する [PowerShell スクリプト](scripts/render_header.ps1) を追加。
+
+### Fixed
+
+- `worker/entrypoint.sh` の SIGTERM ハンドリングを改善し、`destroy` / `reset` 時の 10 秒タイムアウト待ちを解消。
 
 ## [0.1.0] - 2026-12-26
 
